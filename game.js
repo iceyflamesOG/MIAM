@@ -58,35 +58,35 @@ const EVENTS = {
 };
 
 const UPG = [
-  {id:'ble',    n:'Meilleur blé',          d:'+1 miette par tapotement et plus de blé',     c:15,    g:1.55, max:100},
-  {id:'choco',  n:'Meilleur chocolat',     d:'+50 % de puissance de tapotement',            c:120,   g:2.1,  max:40},
-  {id:'lait',   n:'Meilleur lait',         d:'+25 % de production des vaches',              c:600,   g:2,    max:50},
-  {id:'four',   n:'Meilleurs fours',       d:'+20 % de production des bâtiments',           c:1500,  g:2.2,  max:50},
-  {id:'agile',  n:'Doigts agiles',         d:'+4 % de chance de tapotement critique (x10)', c:3000,  g:2.6,  max:10},
-  {id:'pepite', n:'Pépites magiques',      d:'Chaque tapotement rapporte +1 % de ta production/s', c:25000, g:3, max:15},
-  {id:'trefle', n:'Trèfle à quatre feuilles', d:'+0,5 % de chance d\'avoir une vache shiny',  c:50000, g:4,    max:6},
-  {id:'or',     n:'Cookie doré',           d:'Les cookies dorés apparaissent 10 % plus souvent', c:80000, g:3.5, max:5},
+  {id:'ble',    n:'Meilleur blé',          d:'+1 miette par tapotement et plus de blé',     c:25,    g:1.55, max:100},
+  {id:'choco',  n:'Meilleur chocolat',     d:'+50 % de puissance de tapotement',            c:360,   g:2.1,  max:40},
+  {id:'lait',   n:'Meilleur lait',         d:'+25 % de production des vaches',              c:1800,  g:2,    max:50},
+  {id:'four',   n:'Meilleurs fours',       d:'+20 % de production des bâtiments',           c:4500,  g:2.2,  max:50},
+  {id:'agile',  n:'Doigts agiles',         d:'+4 % de chance de tapotement critique (x10)', c:9000,  g:2.6,  max:10},
+  {id:'pepite', n:'Pépites magiques',      d:'Chaque tapotement rapporte +1 % de ta production/s', c:75000, g:3, max:15},
+  {id:'trefle', n:'Trèfle à quatre feuilles', d:'+0,5 % de chance d\'avoir une vache shiny',  c:150000, g:4,    max:6},
+  {id:'or',     n:'Cookie doré',           d:'Les cookies dorés apparaissent 10 % plus souvent', c:240000, g:3.5, max:5},
 ];
 
 const BLD = [
-  {id:'apprenti', n:'Apprenti pâtissier', p:0.1,  c:15},
-  {id:'four',     n:'Four à bois',        p:1,    c:100},
-  {id:'moulin',   n:'Moulin à farine',    p:8,    c:1100},
-  {id:'choco',    n:'Chocolaterie',       p:47,   c:12000},
-  {id:'usine',    n:'Usine à biscuits',   p:260,  c:130000},
-  {id:'labo',     n:'Labo du goût',       p:1400, c:1.4e6},
-  {id:'portail',  n:'Portail gourmand',   p:7800, c:2e7},
+  {id:'apprenti', n:'Apprenti pâtissier', p:0.1,  c:25},
+  {id:'four',     n:'Four à bois',        p:1,    c:300},
+  {id:'moulin',   n:'Moulin à farine',    p:8,    c:3300},
+  {id:'choco',    n:'Chocolaterie',       p:47,   c:36000},
+  {id:'usine',    n:'Usine à biscuits',   p:260,  c:390000},
+  {id:'labo',     n:'Labo du goût',       p:1400, c:4.2e6},
+  {id:'portail',  n:'Portail gourmand',   p:7800, c:6e7},
 ];
 const MILESTONES = [25, 50, 100, 150, 200, 300];
 
 const FARMS = [
-  {n:'Petite ferme',      c:250,   s:3},
-  {n:'Ferme du vallon',   c:6000,  s:4},
-  {n:'Ferme normande',    c:90000, s:5},
-  {n:'Ranch des alpages', c:1.5e6, s:6},
-  {n:'Ferme des nuages',  c:3e7,   s:8,  scene:'nuages'},
-  {n:'Ferme lunaire',     c:8e8,   s:10, scene:'lune'},
-  {n:'Ferme cosmique',    c:3e10,  s:12, scene:'cosmos'},
+  {n:'Petite ferme',      c:500,   s:3},
+  {n:'Ferme du vallon',   c:2e4,   s:4},
+  {n:'Ferme normande',    c:5e5,   s:5},
+  {n:'Ranch des alpages', c:1.5e7, s:6},
+  {n:'Ferme des nuages',  c:4e8,   s:8,  scene:'nuages'},
+  {n:'Ferme lunaire',     c:1.5e10, s:10, scene:'lune'},
+  {n:'Ferme cosmique',    c:6e11,  s:12, scene:'cosmos'},
 ];
 const SCENES = {pre:'Pré', nuages:'Nuages', lune:'Lune', cosmos:'Cosmos'};
 const MAX_EXTRA = 3;
@@ -1254,7 +1254,7 @@ const VIEWS = {
 function tabDot(id) {
   if (id === 'gacha') return S.tickets > 0;
   if (id === 'quest') { ensureQuests(); return !S.login.got || S.q.list.some(q => q.done && !q.got) || (!S.q.bonus && S.q.list.every(q => q.got)); }
-  if (id === 'star') return starsGain() >= 1 && S.prest === 0;
+  if (id === 'star') return starsGain() >= Math.max(4, S.stars);
   if (id === 'games') return GAMES.some(g => S.cd[g.id] <= now()) && S.played < 3;
   if (id === 'pot') return S.pot.some(p => p && p.g >= PLANTS.find(x => x.id === p.p).t);
   if (id === 'order') return S.orders.some(canDeliver);
@@ -2051,9 +2051,9 @@ function harvestPlot(i, auto) {
 
 // ---------- Machines ----------
 const MACHINES = [
-  {id:'moissonneuse', n:'Moissonneuse',         c:5e5, d:'Récolte le potager toute seule et replante la même chose'},
-  {id:'trayeuse',     n:'Trayeuse automatique', c:5e6, d:'Lait x2 pour la cuisine'},
-  {id:'camion',       n:'Camion de livraison',  c:5e7, d:'Livre les commandes tout seul dès que la vitrine est prête'},
+  {id:'moissonneuse', n:'Moissonneuse',         c:2e6, d:'Récolte le potager toute seule et replante la même chose'},
+  {id:'trayeuse',     n:'Trayeuse automatique', c:2e7, d:'Lait x2 pour la cuisine'},
+  {id:'camion',       n:'Camion de livraison',  c:2e8, d:'Livre les commandes tout seul dès que la vitrine est prête'},
 ];
 
 // ---------- Village ----------
@@ -2732,11 +2732,11 @@ const FLOWERS = [
   {id:'lune',       n:'Fleur de lune', w:1, col:'#cfd8ff', c2:'#ffe066'},
 ];
 const ISLE = [
-  {n:'Rocher volant', c:1e11, d:'Un gros rocher qui flotte dans les nuages'},
-  {n:'Jardin de nuages', c:1e13, d:'De l\'herbe toute douce pour les vaches'},
-  {n:'Pont arc-en-ciel', c:1e15, d:'Pour aller et venir entre la ferme et l\'île'},
-  {n:'Moulin à vent céleste', c:1e17, d:'Il tourne grâce aux vents d\'altitude'},
-  {n:'Temple du cookie', c:1e19, d:'Le cookie sacré veille sur la ferme'},
+  {n:'Rocher volant', c:5e9, d:'Un gros rocher qui flotte dans les nuages'},
+  {n:'Jardin de nuages', c:5e10, d:'De l\'herbe toute douce pour les vaches'},
+  {n:'Pont arc-en-ciel', c:5e11, d:'Pour aller et venir entre la ferme et l\'île'},
+  {n:'Moulin à vent céleste', c:5e12, d:'Il tourne grâce aux vents d\'altitude'},
+  {n:'Temple du cookie', c:5e13, d:'Le cookie sacré veille sur la ferme'},
 ];
 const cardCount = () => Object.keys(S.cards).filter(k => !k.endsWith('*')).length;
 const shinyCards = () => Object.keys(S.cards).filter(k => k.endsWith('*')).length;
@@ -2854,7 +2854,7 @@ const EXO_REC = [
   {id:'rocher', n:'Rocher coco', cost:{coco: 1, cacao: 1}, d:'Frénésie x7 pendant 30 s et 1 ticket', go:() => { S.buff.f = Math.max(S.buff.f, now()) + 30000; S.tickets++; }},
 ];
 const serreSpeed = () => season().id === 'hiver' ? 1.5 : 1;
-const SERRE_COST = 1e7;
+const SERRE_COST = 5e7;
 function growSerre(sec) { for (const p of S.serre) if (p) p.g = Math.min(EXO.find(x => x.id === p.p).t, p.g + sec * serreSpeed()); }
 
 // ---------- OVNI ----------
@@ -3225,7 +3225,8 @@ Object.assign(VIEWS, {
   star: () => {
     const fav = S.cows.filter(c => !c.u).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || b.r - a.r || b.l - a.l);
     const heir = S.cows.find(c => c.id === S.heir);
-    return _V5.star() + `<h2>Héritage</h2><p class="sub">Choisis une vache qui te suivra dans la nouvelle partie après la renaissance${S.perk.garde ? ' (tu gardes déjà tout ton troupeau grâce à la boutique céleste)' : ''}.</p>` +
+    const good = starsGain() >= Math.max(4, S.stars);
+    return (good ? `<p class="hint">Margot : « C'est un bon moment pour renaître ! Tu gagnerais ${starsGain()} étoiles, ta production repartira bien plus vite. »</p>` : '') + _V5.star() + `<h2>Héritage</h2><p class="sub">Choisis une vache qui te suivra dans la nouvelle partie après la renaissance${S.perk.garde ? ' (tu gardes déjà tout ton troupeau grâce à la boutique céleste)' : ''}.</p>` +
       (fav.length ? `<div class="lab"><select id="heir" aria-label="Héritière">${fav.map(c => `<option value="${c.id}" ${c.id === S.heir ? 'selected' : ''}>${esc(c.n)} (${RAR[c.r].n}, niv. ${c.l})</option>`).join('')}</select><button class="buy" data-act="heir">Choisir</button></div>` : '') +
       (heir ? `<p>Héritière : <b>${esc(heir.n)}</b></p>` : '<p class="sub">Aucune héritière choisie.</p>');
   },
@@ -3386,6 +3387,55 @@ function v5Start() {
   });
   if (S.merchant) showWagon();
 }
+
+// ================================================================
+//  v6 — onglets regroupés
+// ================================================================
+const GROUPS = [
+  ['boul', [['boutique', 'Boutique', ['up', 'bld']], ['cuisine', 'Cuisine', ['cook']], ['ventes', 'Ventes', ['order', 'market']]]],
+  ['ferme', [['fermes', 'Fermes', ['farm']], ['cultures', 'Cultures', ['pot', 'serre']], ['atelier', 'Atelier', ['atelier']], ['monde', 'Monde', ['map', 'village', 'ile']]]],
+  ['vaches', [['gacha', 'Gacha', ['gacha']], ['etable', 'Étable', ['herd', 'dex', 'cartes']], ['aventures', 'Aventures', ['expe', 'contest']]]],
+  ['jeux', [['minijeux', 'Mini-jeux', ['games', 'peche']], ['defis', 'Défis', ['quest', 'league']]]],
+  ['profil', [['collections', 'Collections', ['album', 'musee', 'herbier']], ['carnet', 'Carnet', ['ach', 'journal', 'stats']], ['fermier', 'Fermier', ['farmer']], ['prestige', 'Prestige', ['star']], ['options', 'Options', ['opt']]]],
+];
+for (const [sec, groups] of GROUPS) { const S2 = SECTIONS.find(s => s[0] === sec)[2]; S2.length = 0; for (const g of groups) S2.push(...g[2]); }
+const groupOf = tab => { for (const [, groups] of GROUPS) for (const g of groups) if (g[2].includes(tab)) return g; return null; };
+const grpMem = {};
+const badge = ids => ids.some(t => S.newt.includes(t)) ? '<span class="new">Nouveau</span>' : ids.some(t => tabDot(t)) ? '<span class="dot"></span>' : '';
+renderTabs = () => {
+  const cur = secOf(S.tab), G = groupOf(S.tab);
+  if (G) grpMem[G[0]] = S.tab;
+  $('sections').innerHTML = SECTIONS.map(([id, n, tabs]) => {
+    const vis = tabs.filter(t => S.unl.includes(t));
+    if (!vis.length) return '';
+    const dot = vis.some(t => S.newt.includes(t) || tabDot(t));
+    return `<button data-sec="${id}" class="${cur === id ? 'on' : ''}">${n}${dot ? '<span class="dot"></span>' : ''}</button>`;
+  }).join('');
+  const tx = $('tabs').scrollLeft;
+  $('tabs').innerHTML = GROUPS.find(x => x[0] === cur)[1].map(([gid, n, subs]) => {
+    const vis = subs.filter(t => S.unl.includes(t));
+    if (!vis.length) return '';
+    const go = vis.includes(grpMem[gid]) ? grpMem[gid] : vis[0];
+    return `<button data-tab="${go}" data-grp="${gid}" class="${subs.includes(S.tab) ? 'on' : ''}">${n}${subs.includes(S.tab) ? badge(vis.filter(t => t !== S.tab)) : badge(vis)}</button>`;
+  }).join('');
+  $('tabs').scrollLeft = tx;
+};
+function subBar(tab) {
+  const G = groupOf(tab);
+  if (!G) return '';
+  const vis = G[2].filter(t => S.unl.includes(t));
+  if (vis.length < 2) return '';
+  return `<div class="subtabs" role="tablist">${vis.map(id => `<button data-tab="${id}" role="tab" aria-selected="${id === S.tab}" class="${id === S.tab ? 'on' : ''}">${TAB_N[id]}${id === S.tab ? '' : badge([id])}</button>`).join('')}</div>`;
+}
+for (const [, groups] of GROUPS) for (const [, , subs] of groups) if (subs.length > 1) for (const id of subs) {
+  const f = VIEWS[id];
+  if (f) VIEWS[id] = () => subBar(id) + f();
+}
+// Le tutoriel parle des nouveaux noms
+TUT[1].t = 'Bravo ! Dans la « Boutique », achète du Meilleur blé : chaque tapotement rapportera plus.';
+TUT[2].t = 'Les bâtiments cuisent des cookies tout seuls. Dans la « Boutique », onglet « Bâtiments », achète un Four à bois.';
+TUT[4].t = 'Va au « Gacha » (section Vaches) et invoque ta première vache !';
+TUT[5].t = 'Ta vache broute déjà dans le pré ! Ouvre l\'« Étable » pour la voir.';
 
 // ================================================================
 //  Boucle
