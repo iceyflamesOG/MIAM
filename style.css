@@ -56,7 +56,7 @@ h2,h3,b.t,.bank b,.rate{font-family:Fredoka,Nunito,sans-serif}
 #cookie.hit{transform:scale(.92)}
 #cookie:focus-visible{outline:4px solid var(--gold);outline-offset:6px}
 @keyframes breathe{50%{transform:scale(1.03) rotate(2deg)}}
-#perclick{position:absolute;bottom:8px;left:0;right:0;margin:0;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);z-index:4;pointer-events:none}
+#perclick{position:absolute;bottom:8px;left:0;right:0;margin:0;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 #3a2117,0 0 6px #3a2117;z-index:4;pointer-events:none}
 
 #herd{position:absolute;inset:auto 0 0 0;height:34%;z-index:2;pointer-events:none}
 .walker{position:absolute;width:58px;animation:walk var(--d) linear infinite;animation-delay:var(--dl)}
@@ -165,3 +165,69 @@ textarea{width:100%;font:14px/1.3 monospace;border-radius:12px;border:0;padding:
   *,*::before,*::after{animation-duration:0s!important;animation-iteration-count:1!important}
   .walker{animation:none;left:var(--x)}
 }
+
+/* Scène : météo, évènements */
+#hud{position:absolute;top:10px;left:10px;right:100px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.chip.ev{background:#e0262f}
+.chip.w{background:rgba(58,33,23,.82)}
+#weather{position:absolute;inset:0;z-index:4;pointer-events:none}
+#stage[data-w=pluie],#stage[data-w=orage]{--sky1:light-dark(#7d93a8,#141b33);--sky2:light-dark(#b9c6d2,#2a3050)}
+#stage[data-w=pluie] #sun,#stage[data-w=orage] #sun{opacity:0}
+#stage[data-w=pluie] #weather,#stage[data-w=orage] #weather{background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.35) 14px 15px);background-size:100% 120px;animation:rain .35s linear infinite}
+#stage[data-w=orage] #weather::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash 7s infinite}
+@keyframes rain{to{background-position:-30px 120px}}
+@keyframes flash{0%,90%,94%,100%{opacity:0}91%,95%{opacity:.7}}
+#stage[data-w=neige] #weather{background-image:radial-gradient(circle,#fff 2px,transparent 2.5px),radial-gradient(circle,#fff 1.5px,transparent 2px);background-size:60px 60px,37px 37px;animation:snow 6s linear infinite}
+@keyframes snow{to{background-position:20px 60px,-10px 74px}}
+#stage[data-w=vent] .cloud{animation-duration:14s}
+#stage[data-w=vent] #weather{background:repeating-linear-gradient(0deg,transparent 0 40px,rgba(255,255,255,.25) 40px 42px,transparent 42px 90px);background-size:300px 100%;animation:wind 1s linear infinite;mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}
+@keyframes wind{to{background-position:300px 0}}
+#stage[data-w=arc] #weather{background:radial-gradient(circle at 50% 100%,transparent 52%,#ff5a7a99 52% 54%,#ffb00099 54% 56%,#ffd23f99 56% 58%,#45c06699 58% 60%,#3d8bff99 60% 62%,#c45cff99 62% 64%,transparent 64%)}
+#stage[data-ev=halloween]{--sky1:light-dark(#ff9a5a,#2b1440);--sky2:light-dark(#ffd6a0,#5a2a5a)}
+#stage[data-ev=valentin]{--sky1:light-dark(#ffa3c0,#3a1a3a);--sky2:light-dark(#ffe1ea,#6a2a50)}
+#stage[data-ev=noel] .h2{background:light-dark(#eef6ff,#cfd8ea)}
+#stage[data-ev=noel] .h1{background:light-dark(#d4e4f4,#9fb0c8)}
+.walker.hen{width:34px}
+
+/* Gacha bannière */
+.feat{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.08);border-radius:14px;padding:8px;margin-bottom:8px}
+.feat svg{width:70px;flex:none}
+.feat p{margin:2px 0 0;font-size:13px;color:#e8d6ff}
+.gacha.evb{background:linear-gradient(160deg,#a3202a,#3a1020)}
+
+/* Vachedex */
+.dexr{background:var(--choc2);border-radius:16px;padding:10px;margin-bottom:8px}
+.dexh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.dexh p{width:100%;margin:0;font-size:13px;color:var(--muted)}
+.dexg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
+.dexc{position:relative;border:2px solid var(--rc);border-radius:10px;aspect-ratio:1;display:grid;place-items:center;font:700 20px Fredoka,sans-serif;color:var(--choc3);background:var(--choc3);overflow:hidden}
+.dexc svg{width:90%}
+.dexc small{position:absolute;bottom:1px;left:0;right:0;text-align:center;font:800 8.5px Nunito,sans-serif;color:var(--rc);white-space:nowrap;overflow:hidden}
+.dexc.no{opacity:.45;color:var(--muted)}
+.dexc.shiny::after{top:0;right:3px;font-size:12px}
+
+/* Cuisine */
+.ings{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:0 0 10px}
+.ing{background:var(--choc2);border-radius:12px;padding:8px;display:grid;grid-template-columns:14px 1fr;gap:0 6px;align-items:center}
+.ing i{width:14px;height:14px;border-radius:50%;grid-row:span 2}
+.ing b{font-size:13px}
+.ing span{grid-column:2;font:700 20px Fredoka,sans-serif;color:var(--gold)}
+.ing small{grid-column:2;font-size:12px;color:var(--muted)}
+.cost{color:var(--gold);font-weight:700}
+
+/* Quêtes */
+.qbar{display:block;height:8px;border-radius:8px;background:var(--choc3);margin:4px 0;overflow:hidden}
+.qbar i{display:block;height:100%;background:var(--grass1);border-radius:8px}
+
+/* Mini-jeux */
+.track{position:relative;height:56px;border-radius:14px;background:var(--choc3);margin:14px 0;overflow:hidden}
+#zone{position:absolute;top:0;bottom:0;background:var(--grass1);opacity:.85}
+#zone::after{content:"";position:absolute;left:41%;right:41%;top:0;bottom:0;background:#c8f2a8}
+#cur{position:absolute;top:6px;width:44px;height:44px;margin-left:-22px}
+#cur svg{width:100%;height:100%}
+.bigb{min-height:64px;min-width:200px;font-size:22px}
+.rainbox{position:relative;height:min(380px,55dvh);border-radius:14px;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2));touch-action:manipulation}
+.pep{position:absolute;top:-40px;width:44px;height:44px;border:0;padding:0;border-radius:45%;background:radial-gradient(circle at 35% 30%,#8a5230,#4a2614);box-shadow:0 2px 0 #2a1208;animation:fall linear forwards}
+.pep.g{background:radial-gradient(circle at 35% 30%,#fff6b0,#ffb000);box-shadow:0 0 12px #ffd23f}
+@keyframes fall{to{top:100%}}
+.prize{font:700 34px Fredoka,sans-serif;color:var(--gold);margin:6px 0 14px}

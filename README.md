@@ -9,3 +9,12 @@ Jeu de cookie à tapoter : ouvre `index.html` dans un navigateur (téléphone ou
 - Gacha de vaches : Simple, Commun, Uncommon, Rare, Légendaire, Mythique + Shiny (x5)
 - Fusion 3 → 1 rareté supérieure, nourrir pour monter de niveau
 - Cookies dorés, succès, gains hors ligne, sauvegarde automatique et code de transfert
+- Races de vaches avec pouvoirs (Normande, Highland, Jersiaise, Abondance, Vache-licorne…)
+- Vachedex : bonus pour chaque case, shiny et race complète
+- Bannières de gacha hebdomadaires et évènements saisonniers (Noël, Halloween, Saint-Valentin, Pâques)
+- Animaux de la ferme (poules, ruches, chèvres) et cuisine : recettes avec blé, lait, chocolat, œufs, miel
+- Mini-jeux : traite en rythme et pluie de pépites
+- Quêtes du jour qui rapportent des tickets
+- Prestige : étoiles de sucre et boutique céleste
+- Météo : pluie, vent, orage, arc-en-ciel, neige
+- Sons et vibrations (désactivables)
