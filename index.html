@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MIAM</title>
+<meta name="claude:search" content="MIAM est un jeu incrémental de type clicker : on tapote un gros cookie au milieu d'un pré pour gagner des miettes. On achète du meilleur blé, lait, chocolat et des fours, des bâtiments qui produisent tout seuls, des fermes, et on invoque des vaches dans un gacha (simple à mythique, et shiny). Ciel bleu, collines vertes, vaches qui broutent et panneau chocolat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="bank"><b id="crumbs">0</b><span>miettes</span></div>
+  <div class="rate"><span id="cps">0</span> / s</div>
+  <div id="buffs"></div>
+</header>
+
+<main id="app">
+  <section id="stage">
+    <div id="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div>
+    <div class="hill h1"></div><div class="hill h2"></div>
+    <div id="herd"></div>
+    <button id="cookie" aria-label="Tapoter le cookie"></button>
+    <p id="perclick">+1 par tapotement</p>
+  </section>
+
+  <section id="side">
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </section>
+</main>
+
+<div id="fx"></div>
+<div id="toasts"></div>
+<div id="modal" hidden><div class="box" id="mbox"></div></div>
+
+<script src="game.js"></script>
+</body>
+</html>
