@@ -28,6 +28,11 @@ Jeu de cookie à tapoter : ouvre `index.html` dans un navigateur (téléphone ou
 - Saisons, machines (moissonneuse, trayeuse, camion), village avec 4 villageois et leurs histoires, carte de la ferme à explorer, vitrine qui vend aux passants
 - Niveau de chef et fours, ingrédients de qualité or (plats dorés), mini-jeux tape-taupe, labyrinthe et trois cookies alignés, tour du boss, énigme du jour
 - Succès secrets, album photo, fermier à habiller, journal de la ferme, thèmes de couleur (chocolat, fraise, pistache, myrtille)
+- Appli : notifications, badge sur l'icône, partage des photos, secouer le téléphone pour une pluie de pépites, raccourcis Gacha et Potager, écran de chargement avec faits sur les vaches, mode nuit automatique
+- Pêche à l'étang, ruches et miels (lavande, tournesol, trèfle), serre exotique (cacao, café, coco), meunerie (farine fine), fromagerie avec affinage
+- OVNI, marchand ambulant, étoile filante et vœux, arc-en-ciel double et pot d'or
+- Cartes de vaches à collectionner, musée de la ferme, herbier des fleurs du pré
+- Âge des vaches, anniversaires, vaches sages, héritage à la renaissance, île céleste, astuces de Margot
 
 ## Installer sur le téléphone (PWA)
 

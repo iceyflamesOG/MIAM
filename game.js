@@ -561,7 +561,7 @@ const bCost = (x, n = 1) => Math.ceil(x.c * 1.15 ** S.b[x.id] * (1.15 ** n - 1) 
 const aCost = x => Math.ceil(x.c * 1.15 ** S.a[x.id]);
 const dogCost = () => Math.ceil(20000 * 6 ** S.dog);
 const slots = () => S.farms.reduce((a, f, i) => a + FARMS[i].s + f.x, 0) + mapCount('prairie');
-const cowProd = c => RAR[c.r].p * (c.s ? SHINY_MULT : 1) * (1 + 0.25 * (c.l - 1)) * (c.e ? 2 : 1) * (c.v ? VARS[c.v].m : 1) * (c.acc === 'cloche' ? 1.5 : 1) * (1 + 0.2 * (c.t?.f || 0)) * friendMult(c) * (c.u ? 3 : 1);
+const cowProd = c => RAR[c.r].p * (c.s ? SHINY_MULT : 1) * (1 + 0.25 * (c.l - 1)) * (c.e ? 2 : 1) * (c.v ? VARS[c.v].m : 1) * (c.acc === 'cloche' ? 1.5 : 1) * (1 + 0.2 * (c.t?.f || 0)) * friendMult(c) * (c.u ? 3 : 1) * (c.alien ? 1.1 : 1);
 function nightF(c) {
   if (c.race !== 'lunaire') return 1;
   const t = timeOfDay();
@@ -573,7 +573,7 @@ const powVal = c => RACE[c.race].v * (c.r + 1) * (c.s ? 2 : 1) * (c.v === 'arc' 
 let activeCache = null, powCache = null;
 function active() {
   if (!activeCache) {
-    const sorted = S.cows.filter(c => !(c.away > now())).sort((a, b) => cowOut(b) - cowOut(a));
+    const sorted = S.cows.filter(c => !(c.away > now()) && !c.sage).sort((a, b) => cowOut(b) - cowOut(a));
     activeCache = new Set(sorted.slice(0, slots()).map(c => c.id));
   }
   return activeCache;
@@ -629,7 +629,7 @@ const skin = id => S.skin === id;
 const cowMult = () => (1 + 0.25 * S.up.lait) * 1.25 ** S.farms.length;
 const achMult = () => 1 + 0.03 * S.ach.length;
 const starMult = () => 1 + 0.05 * S.stars;
-const globalMult = () => achMult() * starMult() * dexMult() * (1 + pows().prod / 100) * (weather() === 'neige' ? 1.1 : 1) * (S.deco.fontaine ? 1.05 : 1) * (skin('donut') ? 1.05 : 1) * (1 + 0.05 * S.vilDone) * (1 + 0.01 * mapCount('foret'));
+const globalMult = () => achMult() * starMult() * dexMult() * (1 + pows().prod / 100) * (weather() === 'neige' ? 1.1 : 1) * (S.deco.fontaine ? 1.05 : 1) * (skin('donut') ? 1.05 : 1) * (1 + 0.05 * S.vilDone) * (1 + 0.01 * mapCount('foret')) * v5Mult();
 function bldCps() {
   if (chal('vaches')) return 0;
   let t = 0;
@@ -933,7 +933,7 @@ function prestige() {
   if (g < 1) return;
   const f = fresh();
   for (const k of RESET) S[k] = f[k];
-  if (!S.perk.garde) S.cows = [];
+  if (!S.perk.garde) S.cows = S.cows.filter(c => c.id === S.heir);
   S.stars += g;
   S.prest++;
   if (S.perk.depart) { S.farms = [{x: 0}]; S.b.apprenti = 10; S.crumbs = 1000; }
@@ -2032,6 +2032,7 @@ const season = () => SEASONS[((week() % 4) + 4) % 4];
 // ---------- Qualité des ingrédients ----------
 const goldFrac = () => 0.05 + (['soleil', 'arc'].includes(weather()) ? 0.05 : 0) + (S.deco.epouvantail ? 0.05 : 0);
 function growGold(sec, rt) {
+  growSerre(sec);
   const f = goldFrac();
   for (const i of ING) S.gq[i.id] = Math.min(S.ing[i.id], (S.gq[i.id] || 0) + rt[i.id] * sec * f);
 }
@@ -2151,8 +2152,10 @@ function cookWith(r, kind) {
   if (!canCook(cost)) { SFX.bad(); toast('Il manque des ingrédients'); return null; }
   const golden = Object.entries(cost).every(([k, v]) => (S.gq[k] || 0) >= v);
   for (const [k, v] of Object.entries(cost)) { S.ing[k] -= v; if (golden) S.gq[k] -= v; S.gq[k] = Math.min(S.gq[k] || 0, S.ing[k]); }
+  const fine = kind === 'eat' && S.flour?.ff > 0;
+  if (fine) S.flour.ff--;
   S.baked++; qp('bake'); addXp(kind === 'eat' ? 10 : 5);
-  return {golden};
+  return {golden, fine};
 }
 const chefBar = () => {
   const l = chefLvl(), next = (l + 1) ** 2 * 50, prev = l ** 2 * 50, O = oven(), nextO = OVENS.find(o => o[0] > l);
@@ -2506,7 +2509,7 @@ Object.assign(VIEWS, {
   opt: () => _V.opt().replace('<h2>Options</h2>', `<h2>Options</h2><h3>Couleurs du panneau</h3><div class="seg wrap">${Object.entries(THEMES).map(([k, T]) => `<button data-act="theme" data-id="${k}" class="${S.theme === k ? 'on' : ''}"><i class="sw" style="background:${T[2]}"></i>${T[0]}</button>`).join('')}</div>
     <div class="seg wrap"><button data-act="tutreset">Revoir le tutoriel</button></div><h3>Sons et notifications</h3>`),
   expe() {
-    const free = S.cows.filter(c => !(c.away > now())).sort((a, b) => cowProd(b) - cowProd(a));
+    const free = S.cows.filter(c => !(c.away > now()) && !c.sage).sort((a, b) => cowProd(b) - cowProd(a));
     return `<h2>Expéditions</h2><p class="sub">Envoie 3 vaches explorer. Pendant le voyage, elles ne produisent pas au pré. Plus elles sont fortes, plus elles rapportent. Une expédition à la fois par destination.</p>
       ${free.length >= 3 ? `<div class="lab"><select id="ex1" aria-label="Vache 1">${optCows(free, 0)}</select><select id="ex2" aria-label="Vache 2">${optCows(free, 1)}</select><select id="ex3" aria-label="Vache 3">${optCows(free, 2)}</select></div>` : '<p class="sub">Il faut au moins 3 vaches disponibles.</p>'}` +
       LOCS.map(L => {
@@ -2597,7 +2600,7 @@ Object.assign(ACTS, {
   skin(id) { const old = S.skin; _A.skin(id); if (S.skin !== old) S.skinChanges++; },
   mix() { const b = S.baked; _A.mix(); if (S.baked > b) addXp(15); },
   sell(id) { const c = findCow(id); if (c && (c.away > now() || c.u)) { SFX.bad(); toast(c.u ? 'Une vache unique ne se vend pas !' : 'Elle est en expédition'); return; } _A.sell(id); },
-  cook(id) { const r = RECIPE[id], res = cookWith(r, 'eat'); if (!res) return; eat(id, durMult() * (res.golden ? 1.5 : 1)); SFX.gold(); buzz(20); toast((res.golden ? 'Plat doré ! ' : '') + r.n + ' : ' + r.d); },
+  cook(id) { const r = RECIPE[id], res = cookWith(r, 'eat'); if (!res) return; eat(id, durMult() * (res.golden ? 1.5 : 1) * (res.fine ? 1.25 : 1)); SFX.gold(); buzz(20); toast((res.golden ? 'Plat doré ! ' : '') + r.n + ' : ' + r.d); },
   stock(id) { const r = RECIPE[id]; if (cookWith(r, 'stock')) { S.stock[id] = (S.stock[id] || 0) + 1; SFX.good(); toast(r.n + ' en vitrine'); } },
   harvest(i) { harvestPlot(+i); },
   pet(id) {
@@ -2667,6 +2670,724 @@ function v4Tick(t) {
 }
 
 // ================================================================
+//  v5 — appli, activités, évènements, collections, long terme
+// ================================================================
+const DAY = 86400000;
+const _fresh5 = fresh;
+fresh = () => Object.assign(_fresh5(), {
+  bait: 5, baitT: now(), fish: {},
+  bee: 'trefle', jars: {lavande: 0, tournesol: 0, trefle: 0}, jarT: now(),
+  serreOn: 0, serre: [null, null, null], exo: {cacao: 0, cafe: 0, coco: 0},
+  flour: {f: 0, ff: 0}, cheese: [],
+  nextUfo: now() + 20 * 60000, ufoWins: 0,
+  merchant: null, nextMerchant: now() + 15 * 60000, bought: 0,
+  wishes: 0, nextStar: 0, potGold: 0,
+  cards: {}, packs: 0, museum: {}, herb: {}, nextFlower: now() + 90000,
+  heir: 0, isle: 0, tip: '', tipAt: now() + 8 * 60000, bdays: 0, sages: 0,
+  shakeAt: 0, shakes: 0,
+});
+const _merge5 = merge;
+merge = d => { const s = _merge5(d); for (const c of s.cows) c.born ||= now(); s.opt.push ??= false; s.opt.nuit ??= 'sys'; s.opt.shake ??= false; return s; };
+RESET.push('flour', 'cheese', 'exo', 'serre', 'merchant');
+const _makeCow5 = makeCow;
+makeCow = (...a) => { const c = _makeCow5(...a); c.born = now(); return c; };
+
+// ---------- Dessin : tache d'extraterrestre, vache sage, chapeau de fête ----------
+const _cowSVG5 = cowSVG;
+cowSVG = (r, race, o = {}) => {
+  let s = _cowSVG5(r, race, o);
+  let add = '';
+  if (o.alien) add += `<ellipse cx="28" cy="33" rx="5.5" ry="4" fill="#7dff6a" stroke="#2f8a3a" stroke-width="1"/><circle cx="26.5" cy="32" r="1" fill="#2f8a3a"/><circle cx="29.5" cy="34" r=".8" fill="#2f8a3a"/>`;
+  if (o.sage) add += `<path d="M58 28 q8 14 16 0 q-3 4-8 4 q-5 0-8-4z" fill="#f4f4f4" stroke="#999" stroke-width=".8"/><circle cx="71" cy="15" r="4.2" fill="none" stroke="#a87400" stroke-width="1.4"/><path d="M75 16 q2 6 0 10" stroke="#a87400" stroke-width=".8" fill="none"/>`;
+  if (o.party) add += `<path d="M62 9 L67 -8 L72 9z" fill="#ff7fa3" stroke="#3a2a22" stroke-width="1"/><path d="M63.5 4 l7-2 M65 -1 l4.5-1.5" stroke="#ffd23f" stroke-width="1.6"/><circle cx="67" cy="-8" r="2" fill="#ffd23f"/>`;
+  return add ? s.replace(/<\/svg>$/, add + '</svg>') : s;
+};
+const ageDays = c => Math.floor((now() - (c.born || now())) / DAY);
+const bdayDue = c => { const w = Math.floor(ageDays(c) / 7); return w >= 1 && (c.bday || 0) < w; };
+
+// ---------- Bonus de v5 ----------
+const FISH = [
+  {id:'gardon',  n:'Gardon',             w:30, v:1,  col:'#b9c6d2'},
+  {id:'carpe',   n:'Carpe',              w:22, v:2,  col:'#d9a04a'},
+  {id:'truite',  n:'Truite arc-en-ciel', w:14, v:4,  col:'#ff9ab0'},
+  {id:'brochet', n:'Brochet',            w:8,  v:8,  col:'#6a8a4a'},
+  {id:'saumon',  n:'Saumon doré',        w:3,  v:20, col:'#ffd23f'},
+  {id:'chat',    n:'Poisson-chat légendaire', w:1, v:60, col:'#8a5ac4'},
+  {id:'botte',   n:'Botte trouée',       w:10, v:0,  col:'#5a3418', junk:true},
+  {id:'ancre',   n:'Vieille ancre',      w:3,  v:0,  col:'#7a8590', junk:true},
+  {id:'bouteille', n:'Bouteille à la mer', w:5, v:0, col:'#7ad0c8', junk:true},
+];
+const FLOWERS = [
+  {id:'paquerette', n:'Pâquerette', w:30, col:'#ffffff', c2:'#ffd23f'},
+  {id:'bouton',     n:'Bouton d\'or', w:24, col:'#ffd23f', c2:'#ff9f1a'},
+  {id:'coquelicot', n:'Coquelicot', w:20, col:'#e0262f', c2:'#222'},
+  {id:'bleuet',     n:'Bleuet',     w:16, col:'#3d8bff', c2:'#1a3a8a'},
+  {id:'violette',   n:'Violette',   w:12, col:'#8a5ac4', c2:'#ffd23f'},
+  {id:'lavande',    n:'Lavande',    w:10, col:'#b48ae8', c2:'#6a3aa8'},
+  {id:'tournesol',  n:'Tournesol',  w:8,  col:'#ffc93c', c2:'#5a3418'},
+  {id:'trefle4',    n:'Trèfle à quatre feuilles', w:4, col:'#45c066', c2:'#2f8a3a'},
+  {id:'muguet',     n:'Muguet',     w:4,  col:'#f4fff0', c2:'#45c066'},
+  {id:'edelweiss',  n:'Edelweiss',  w:2,  col:'#f0f0e8', c2:'#c9b458'},
+  {id:'rose',       n:'Rose bleue', w:1,  col:'#5aa0ff', c2:'#1a3a8a'},
+  {id:'lune',       n:'Fleur de lune', w:1, col:'#cfd8ff', c2:'#ffe066'},
+];
+const ISLE = [
+  {n:'Rocher volant', c:1e11, d:'Un gros rocher qui flotte dans les nuages'},
+  {n:'Jardin de nuages', c:1e13, d:'De l\'herbe toute douce pour les vaches'},
+  {n:'Pont arc-en-ciel', c:1e15, d:'Pour aller et venir entre la ferme et l\'île'},
+  {n:'Moulin à vent céleste', c:1e17, d:'Il tourne grâce aux vents d\'altitude'},
+  {n:'Temple du cookie', c:1e19, d:'Le cookie sacré veille sur la ferme'},
+];
+const cardCount = () => Object.keys(S.cards).filter(k => !k.endsWith('*')).length;
+const shinyCards = () => Object.keys(S.cards).filter(k => k.endsWith('*')).length;
+const sageCount = () => S.cows.filter(c => c.sage).length;
+const fishSpecies = () => FISH.filter(f => !f.junk && S.fish[f.id]).length;
+const herbCount = () => FLOWERS.filter(f => S.herb[f.id]).length;
+function v5Mult() {
+  return (1 + 0.03 * Math.min(10, sageCount())) * (1 + 0.005 * cardCount() + 0.01 * shinyCards()) * (1 + 0.02 * Object.keys(S.museum).length)
+    * (1 + 0.01 * fishSpecies()) * (1 + 0.01 * herbCount() + (herbCount() >= FLOWERS.length ? 0.1 : 0)) * (1 + 0.1 * S.isle);
+}
+
+// ---------- Nouveaux onglets ----------
+SECTIONS.find(s => s[0] === 'ferme')[2].push('atelier', 'serre', 'ile');
+SECTIONS.find(s => s[0] === 'vaches')[2].push('cartes');
+SECTIONS.find(s => s[0] === 'jeux')[2].splice(1, 0, 'peche');
+SECTIONS.find(s => s[0] === 'profil')[2].splice(3, 0, 'musee', 'herbier');
+Object.assign(TAB_N, {atelier: 'Atelier', serre: 'Serre', ile: 'Île céleste', cartes: 'Cartes', peche: 'Pêche', musee: 'Musée', herbier: 'Herbier'});
+Object.assign(UNLOCK, {
+  peche: () => S.total >= 8000,
+  atelier: () => S.farms.length >= 2 && S.total >= 5e4,
+  cartes: () => S.cows.length > 0 && S.total >= 3e4,
+  herbier: () => herbCount() > 0,
+  musee: () => Object.keys(S.treasures).length > 0 || Object.keys(S.museum).length > 0,
+  serre: () => S.farms.length >= 3 && S.total >= 1e6,
+  ile: () => S.prest >= 3 || S.isle > 0,
+});
+
+// ---------- Pêche ----------
+const BAIT_MAX = 5, BAIT_T = 12 * 60000;
+function regenBait() {
+  if (S.bait >= BAIT_MAX) { S.baitT = now(); return; }
+  const n = Math.floor((now() - S.baitT) / BAIT_T);
+  if (n > 0) { S.bait = Math.min(BAIT_MAX, S.bait + n); S.baitT += n * BAIT_T; }
+}
+const fishSVG = (col, junk, id) => id === 'botte'
+  ? `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 4h12v20l10 4v8H8V20z" fill="#5a3418" stroke="#2a1a0a" stroke-width="2"/><circle cx="18" cy="30" r="2" fill="#2a1a0a"/><path d="M12 10h12" stroke="#8a5a33" stroke-width="2"/></svg>`
+  : id === 'ancre' ? `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="7" r="4" fill="none" stroke="#5a6570" stroke-width="3"/><path d="M20 11v24M12 17h16M6 26q2 10 14 10q12 0 14-10" stroke="#5a6570" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`
+  : id === 'bouteille' ? `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M17 3h6v8q6 3 6 10v14H11V21q0-7 6-10z" fill="#7ad0c8" stroke="#2a6a66" stroke-width="2" opacity=".9"/><rect x="15" y="20" width="10" height="9" fill="#fff3e2" stroke="#a87400"/></svg>`
+  : `<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M4 15q12-12 26-2l8-7v18l-8-7q-14 10-26-2z" fill="${col}" stroke="#2a2a3a" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="13" r="2" fill="#222"/><path d="M18 9q3 6 0 12" stroke="#2a2a3a" stroke-width="1.2" fill="none" opacity=".5"/></svg>`;
+function goFish() {
+  regenBait();
+  if (S.bait < 1) { SFX.bad(); toast('Plus d\'appâts : il en revient 1 toutes les 12 min'); return; }
+  S.bait--;
+  if (S.bait === BAIT_MAX - 1) S.baitT = now();
+  modalLock = true;
+  let state = 'wait', timer;
+  openModal(`<h2>Pêche à l'étang</h2><div class="pond" id="pond"><div class="bob" id="bob"></div></div><p id="fish-info">Attends que le bouchon plonge…</p><button class="buy" id="fish-btn">Attendre…</button>`);
+  const btn = $('fish-btn'), info = $('fish-info'), bob = $('bob');
+  const end = (got) => {
+    state = 'done'; clearTimeout(timer);
+    setTimeout(() => {
+      if (!got) { openModal(`<h2>Raté !</h2><p>Le poisson s'est échappé…</p><button class="buy" data-act="close">Dommage</button>`); modalLock = false; return; }
+      const F = pickW(FISH);
+      S.fish[F.id] = (S.fish[F.id] || 0) + 1;
+      let line = '';
+      if (F.id === 'bouteille') { S.tickets++; line = 'Il y a un message dedans : « Bravo, voici un ticket ! »'; }
+      else if (F.junk) { S.treasures[F.n] = (S.treasures[F.n] || 0) + 1; line = 'Ce n\'est pas un poisson… mais le musée pourrait l\'exposer !'; }
+      const v = F.v ? mgReward() * F.v * 1.5 : 0;
+      if (v) gain(v);
+      if (F.v >= 20) log(`Prise exceptionnelle à la pêche : ${F.n}`);
+      SFX.fanfare();
+      modalLock = false;
+      openModal(`<h2>${F.n} !</h2><div class="bigic">${fishSVG(F.col, F.junk, F.id)}</div>${v ? `<p class="prize">+${fmt(v)}</p>` : ''}<p>${line || (S.fish[F.id] === 1 ? 'Nouvelle espèce dans ta collection ! (+1 % de production)' : `Tu en as attrapé ${S.fish[F.id]}.`)}</p><button class="buy" data-act="close">Super !</button>`);
+    }, 300);
+  };
+  timer = setTimeout(() => {
+    if (!btn.isConnected) return;
+    state = 'bite';
+    bob.classList.add('down'); btn.classList.add('pink'); btn.textContent = 'Ferre !'; info.textContent = 'Ça mord !'; SFX.hit(); buzz([30, 30, 30]);
+    timer = setTimeout(() => { if (state === 'bite') end(false); }, 900);
+  }, rnd(1500, 5000));
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (state === 'wait') { clearTimeout(timer); info.textContent = 'Trop tôt ! Le poisson a eu peur.'; end(false); }
+    else if (state === 'bite') end(true);
+  });
+}
+
+// ---------- Atelier : ruches, meunerie, fromagerie ----------
+const BEES = {
+  lavande:   {n:'Lavande',   col:'#b48ae8', d:'Le troupeau devient heureux et chaque vache gagne 2 d\'amitié'},
+  tournesol: {n:'Tournesol', col:'#ffc93c', d:'Production x2 pendant 60 s'},
+  trefle:    {n:'Trèfle',    col:'#d9f0a0', d:'1 ticket de gacha'},
+};
+const jarEvery = () => Math.max(60000, 15 * 60000 / Math.max(1, S.a.ruche));
+function growJars() {
+  if (!S.a.ruche) { S.jarT = now(); return; }
+  const n = Math.floor((now() - S.jarT) / jarEvery());
+  if (n > 0) { S.jars[S.bee] = Math.min(20, S.jars[S.bee] + n); S.jarT += n * jarEvery(); }
+}
+function useJar(k) {
+  if (!S.jars[k]) return;
+  S.jars[k]--;
+  if (k === 'lavande') { S.hay = now(); for (const c of S.cows) c.am = Math.min(100, (c.am || 0) + 2); dirtyCows(); applyScene(); }
+  if (k === 'tournesol') S.buff.p2 = Math.max(S.buff.p2, now()) + 60000;
+  if (k === 'trefle') S.tickets++;
+  SFX.gold(); toast(`Miel de ${BEES[k].n.toLowerCase()} : ${BEES[k].d}`);
+}
+const CHEESE_MAX = 6;
+const cheeseVal = ch => ch.base * (1 + 0.5 * Math.min(7, (now() - ch.t) / DAY));
+const cheeseAge = ch => { const h = (now() - ch.t) / 3600000; return h < 24 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} j ${Math.floor(h % 24)} h`; };
+const jarSVG = col => `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="10" y="6" width="20" height="6" rx="2" fill="#c98a4a" stroke="#3a2a22" stroke-width="1.5"/><path d="M8 14q0-2 2-2h20q2 0 2 2v20q0 4-4 4H12q-4 0-4-4z" fill="${col}" stroke="#3a2a22" stroke-width="2"/><rect x="12" y="20" width="16" height="9" rx="2" fill="#fff3e2"/></svg>`;
+const CHEESE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 26l18-16 14 10v10H4z" fill="#ffd56a" stroke="#a87400" stroke-width="2" stroke-linejoin="round"/><path d="M4 26h32" stroke="#a87400" stroke-width="1.5"/><circle cx="14" cy="30" r="2.2" fill="#e8b830"/><circle cx="26" cy="23" r="2" fill="#e8b830"/><circle cx="28" cy="31" r="1.5" fill="#e8b830"/></svg>`;
+const FLOUR_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 10q10-6 20 0l3 24q-13 6-26 0z" fill="#f6efe0" stroke="#8a6a3a" stroke-width="2"/><path d="M14 6q6 6 12 0" stroke="#8a6a3a" stroke-width="2" fill="none"/><path d="M15 22l5-5 5 5-5 5z" fill="#f2cd57"/></svg>`;
+
+// ---------- Serre ----------
+const EXO = [
+  {id:'cacao', n:'Cacao', t:20 * 60, col:'#8a5230'},
+  {id:'cafe', n:'Café', t:40 * 60, col:'#5a3418'},
+  {id:'coco', n:'Noix de coco', t:60 * 60, col:'#a87a4a'},
+];
+const EXO_REC = [
+  {id:'truffe', n:'Truffe exotique', cost:{cacao: 2}, d:'Tapotements x20 pendant 30 s', go:() => S.buff.t20 = Math.max(S.buff.t20, now()) + 30000},
+  {id:'cafeg', n:'Café gourmand', cost:{cafe: 2}, d:'Production x5 pendant 45 s', go:() => S.buff.p5 = Math.max(S.buff.p5, now()) + 45000},
+  {id:'rocher', n:'Rocher coco', cost:{coco: 1, cacao: 1}, d:'Frénésie x7 pendant 30 s et 1 ticket', go:() => { S.buff.f = Math.max(S.buff.f, now()) + 30000; S.tickets++; }},
+];
+const serreSpeed = () => season().id === 'hiver' ? 1.5 : 1;
+const SERRE_COST = 1e7;
+function growSerre(sec) { for (const p of S.serre) if (p) p.g = Math.min(EXO.find(x => x.id === p.p).t, p.g + sec * serreSpeed()); }
+
+// ---------- OVNI ----------
+const UFO_SVG = `<svg viewBox="0 0 100 60" aria-hidden="true"><ellipse cx="50" cy="22" rx="18" ry="16" fill="#9ee8ff" stroke="#3a2a22" stroke-width="2.5" opacity=".9"/><circle cx="50" cy="20" r="6" fill="#7dff6a" stroke="#2f8a3a" stroke-width="1.5"/><circle cx="48" cy="19" r="1.5" fill="#111"/><circle cx="53" cy="19" r="1.5" fill="#111"/><ellipse cx="50" cy="34" rx="46" ry="12" fill="#b8c0cc" stroke="#3a2a22" stroke-width="2.5"/><ellipse cx="50" cy="31" rx="30" ry="5" fill="#dfe6ee"/>${[16, 33, 50, 67, 84].map(x => `<circle cx="${x}" cy="38" r="3" fill="#ffd23f" stroke="#a87400"/>`).join('')}</svg>`;
+function spawnUfo() {
+  S.nextUfo = now() + rnd(25, 45) * 60000;
+  const a = active(), pool = S.cows.filter(c => a.has(c.id) && !c.u);
+  if (pool.length < 2 || $('ufo')) return;
+  const c = pick(pool);
+  let need = 20;
+  const el = document.createElement('div');
+  el.id = 'ufo';
+  el.innerHTML = `<button class="ship" aria-label="Soucoupe volante">${UFO_SVG}<span class="bubble">${need}</span></button><div class="beam"></div><div class="victim">${cowSVG(c.r, c.race, c)}</div>`;
+  $('stage').append(el);
+  notify(`Un OVNI veut enlever ${c.n} ! Tapote-le 20 fois !`);
+  SFX.boss?.() ?? SFX.bad();
+  const stop = setTimeout(() => {
+    if (!el.isConnected) return;
+    el.classList.add('gone');
+    setTimeout(() => el.remove(), 800);
+    c.alien = 1; c.away = now() + 10 * 60000;
+    dirtyCows(); renderHerd();
+    log(`${c.n} a été enlevée par un OVNI… elle reviendra !`);
+    toast(`${c.n} a été enlevée ! Elle reviendra dans 10 min avec un souvenir de l'espace.`);
+  }, 8000);
+  el.querySelector('.ship').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (need <= 0) return;
+    need--; SFX.hit(); buzz(8);
+    el.querySelector('.bubble').textContent = need;
+    if (need <= 0) {
+      clearTimeout(stop);
+      el.classList.add('flee');
+      setTimeout(() => el.remove(), 900);
+      c.alien = 1; S.tickets++; S.ufoWins++;
+      dirtyCows(); renderHerd();
+      log(`${c.n} a été sauvée des extraterrestres !`);
+      SFX.fanfare();
+      openModal(`<h2>Sauvée !</h2><div class="cowsheet">${cowSVG(c.r, c.race, c)}</div><p>${esc(c.n)} est sauvée ! Elle garde une petite tache verte… et produit 10 % de plus.</p><p>+1 ticket</p><button class="buy" data-act="close">Ouf !</button>`);
+    }
+  });
+}
+
+// ---------- Marchand ambulant ----------
+const WARES = {
+  pack:   {n:'Lot de 5 tickets', k:60, ic:'star', go:() => S.tickets += 5},
+  acc:    {n:'Accessoire surprise', k:25, ic:'quest', go:() => giveAcc()},
+  mystere:{n:'Vache mystère (Rare ou mieux)', k:120, ic:'farm', go:() => { const c = makeCow(3 + (Math.random() < 0.3 ? 1 : 0) + (Math.random() < 0.08 ? 1 : 0)); dirtyCows(); renderHerd(); setTimeout(() => reveal([c], 'Achetée au marchand ambulant !'), 50); }},
+  ingor:  {n:'Panier d\'ingrédients dorés', k:40, ic:'or', go:() => { for (const i of ING) { S.ing[i.id] = Math.min(ingCap(), S.ing[i.id] + 30); S.gq[i.id] = Math.min(S.ing[i.id], (S.gq[i.id] || 0) + 30); } }},
+  appat:  {n:'5 appâts de pêche', k:15, ic:'fish', go:() => { S.bait += 5; }},
+  cartes: {n:'2 paquets de cartes', k:35, ic:'trophy', go:() => { S.packs += 2; }},
+  engrais:{n:'Engrais magique (potager et serre prêts)', k:30, ic:'pot', go:() => { S.pot.forEach(p => { if (p) p.g = PLANTS.find(x => x.id === p.p).t; }); S.serre.forEach(p => { if (p) p.g = EXO.find(x => x.id === p.p).t; }); }},
+};
+const WAGON = `<svg viewBox="0 0 90 60" aria-hidden="true"><path d="M8 18q37-22 74 0v26H8z" fill="#ff7fa3" stroke="#3a2a22" stroke-width="2.5"/><path d="M8 18q37-10 74 0" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="8 6"/><rect x="20" y="26" width="22" height="14" rx="3" fill="#fff3e2" stroke="#3a2a22" stroke-width="2"/><circle cx="31" cy="33" r="3" fill="#ffd23f"/><circle cx="22" cy="48" r="9" fill="#8a5a33" stroke="#3a2a22" stroke-width="2.5"/><circle cx="68" cy="48" r="9" fill="#8a5a33" stroke="#3a2a22" stroke-width="2.5"/><circle cx="22" cy="48" r="3" fill="#3a2a22"/><circle cx="68" cy="48" r="3" fill="#3a2a22"/><text x="62" y="38" font-family="Fredoka,sans-serif" font-size="12" font-weight="700" fill="#3a2117" text-anchor="middle">?!</text></svg>`;
+function newMerchant() {
+  S.nextMerchant = now() + rnd(30, 60) * 60000;
+  const keys = Object.keys(WARES).sort(() => Math.random() - 0.5).slice(0, 3);
+  S.merchant = {until: now() + 10 * 60000, items: keys.map(k => ({k, c: Math.ceil(mgReward() * WARES[k].k)})), got: []};
+  notify('Un marchand ambulant est arrivé ! Il reste 10 minutes.');
+  showWagon();
+}
+function showWagon() {
+  if ($('wagon') || !S.merchant || S.merchant.until < now()) return;
+  const b = document.createElement('button');
+  b.id = 'wagon'; b.setAttribute('aria-label', 'Marchand ambulant');
+  b.innerHTML = WAGON + `<span class="bubble" data-until="${S.merchant.until}">${mmss(S.merchant.until - now())}</span>`;
+  b.addEventListener('click', openMerchant);
+  $('stage').append(b);
+}
+function openMerchant() {
+  const M = S.merchant;
+  if (!M || M.until < now()) { closeModal(); return; }
+  openModal(`<h2>Marchand ambulant</h2><div class="bigic">${WAGON}</div><p class="sub">« Des objets rares, de passage seulement ! » Il repart dans <span data-until="${M.until}">${mmss(M.until - now())}</span>.</p>` +
+    M.items.map((it, i) => row(ICON[WARES[it.k].ic] || ICON.trophy, WARES[it.k].n, '', M.got.includes(i) ? doneBtn('Vendu') : `<button class="buy" data-act="merch" data-id="${i}" data-cost="${it.c}">${fmt(it.c)}</button>`)).join('') +
+    `<button class="buy ghost" data-act="close">Au revoir</button>`);
+}
+
+// ---------- Étoile filante et pot d'or ----------
+function spawnStar() {
+  S.nextStar = now() + rnd(3, 7) * 60000;
+  if ($('star') || timeOfDay() !== 'nuit' || Math.random() < 0.4) return;
+  const b = document.createElement('button');
+  b.id = 'star'; b.setAttribute('aria-label', 'Étoile filante');
+  b.innerHTML = `<svg viewBox="0 0 120 40" aria-hidden="true"><defs><linearGradient id="sft" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff6c0"/></linearGradient></defs><path d="M0 26 L96 14 L96 22z" fill="url(#sft)"/><path d="M104 4l4 9 9 3-9 3-4 9-4-9-9-3 9-3z" fill="#ffe066" stroke="#fff" stroke-width="1.5"/></svg>`;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.remove(); wish(); });
+  b.addEventListener('animationend', () => b.remove());
+  $('stage').append(b);
+}
+function wish() {
+  SFX.fanfare(); modalLock = true;
+  openModal(`<h2>Fais un vœu !</h2><p>Tu as attrapé une étoile filante. Choisis :</p>
+    <div class="sheetb wishes"><button class="buy" data-act="wish" data-id="r">Richesse<br><small>+${fmt(mgReward() * 20)}</small></button><button class="buy" data-act="wish" data-id="c">Chance<br><small>+3 tickets</small></button><button class="buy" data-act="wish" data-id="a">Amour<br><small>+10 d'amitié pour toutes</small></button></div>`);
+}
+function spawnPotGold() {
+  if ($('potor') || weather() !== 'arc' || S.potGold === S.w.until) return;
+  S.potGold = S.w.until;
+  const st = $('stage');
+  const r = document.createElement('div');
+  r.id = 'rainbow2';
+  r.innerHTML = `<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">${['#e0262f', '#ff9f1a', '#ffd23f', '#45c066', '#3d8bff', '#8a5ac4'].map((c, i) => `<path d="M${10 + i * 4} 100 A${90 - i * 4} ${85 - i * 4} 0 0 1 ${190 - i * 4} 100" stroke="${c}" stroke-width="4" fill="none" opacity=".55"/><path d="M${40 + i * 3} 100 A${60 - i * 3} ${55 - i * 3} 0 0 1 ${160 - i * 3} 100" stroke="${c}" stroke-width="2.5" fill="none" opacity=".35"/>`).join('')}</svg>`;
+  st.append(r);
+  const p = document.createElement('button');
+  p.id = 'potor'; p.setAttribute('aria-label', 'Pot d\'or');
+  p.style.left = (Math.random() < 0.5 ? 4 : 82) + '%';
+  p.innerHTML = `<svg viewBox="0 0 40 36" aria-hidden="true"><circle cx="12" cy="10" r="5" fill="#ffd23f" stroke="#a87400"/><circle cx="21" cy="7" r="5" fill="#ffd23f" stroke="#a87400"/><circle cx="29" cy="11" r="5" fill="#ffd23f" stroke="#a87400"/><path d="M5 14h30q2 20-15 20T5 14z" fill="#2a2a2a" stroke="#111" stroke-width="2"/><rect x="3" y="12" width="34" height="5" rx="2.5" fill="#3a3a3a"/></svg>`;
+  p.addEventListener('pointerdown', e => {
+    e.preventDefault(); p.remove();
+    const v = mgReward() * 30;
+    gain(v); S.tickets += 2;
+    burst(e.clientX, e.clientY, v, true, 'Pot d\'or !');
+    SFX.fanfare(); log('Un pot d\'or a été trouvé au pied de l\'arc-en-ciel double !');
+    toast(`Pot d'or ! +${fmt(v)} et 2 tickets`);
+  });
+  st.append(p);
+  notify('Un arc-en-ciel double ! Un pot d\'or se cache dans le pré…');
+}
+
+// ---------- Herbier : fleurs du pré ----------
+const flowerSVG = F => `<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M15 40V18" stroke="#2f8a3a" stroke-width="2.5"/><path d="M15 30q-8-2-9-8q7 0 9 6z" fill="#45c066"/>${F.id === 'trefle4' ? [0, 90, 180, 270].map(a => `<ellipse cx="15" cy="9" rx="4.5" ry="6" fill="${F.col}" stroke="${F.c2}" transform="rotate(${a} 15 14)"/>`).join('') : F.id === 'lavande' ? [4, 9, 14].map(y => `<ellipse cx="13" cy="${y}" rx="2.5" ry="3" fill="${F.col}"/><ellipse cx="17" cy="${y + 2}" rx="2.5" ry="3" fill="${F.col}"/>`).join('') : [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="15" cy="7" rx="4" ry="6" fill="${F.col}" stroke="${F.c2}" stroke-width=".6" transform="rotate(${a} 15 13)"/>`).join('') + `<circle cx="15" cy="13" r="3.5" fill="${F.c2}"/>`}</svg>`;
+function spawnFlower() {
+  S.nextFlower = now() + rnd(2, 4) * 60000;
+  if (document.querySelector('.flower') || S.total < 1e4 || !S.farms.length) return;
+  const F = pickW(FLOWERS);
+  const b = document.createElement('button');
+  b.className = 'flower'; b.setAttribute('aria-label', 'Fleur : ' + F.n);
+  b.style.left = rnd(4, 88) + '%'; b.style.bottom = rnd(2, 20) + '%';
+  b.innerHTML = flowerSVG(F);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); b.remove();
+    const first = !S.herb[F.id];
+    S.herb[F.id] = (S.herb[F.id] || 0) + 1;
+    SFX.good();
+    burst(e.clientX, e.clientY, 0, false, F.n);
+    if (first) { toast(`Nouvelle fleur pour l'herbier : ${F.n} !`); log(`Fleur trouvée pour l'herbier : ${F.n}`); if (herbCount() === FLOWERS.length) notify('Herbier complet ! +10 % de production'); }
+  });
+  $('stage').append(b);
+  setTimeout(() => b.remove(), 25000);
+}
+
+// ---------- Secouer le téléphone ----------
+let shakeOn = false, lastAcc = null;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a) return;
+  if (lastAcc) {
+    const d = Math.abs(a.x - lastAcc.x) + Math.abs(a.y - lastAcc.y) + Math.abs(a.z - lastAcc.z);
+    if (d > 30) shake();
+  }
+  lastAcc = {x: a.x || 0, y: a.y || 0, z: a.z || 0};
+}
+function enableShake() {
+  if (shakeOn || typeof DeviceMotionEvent === 'undefined') return;
+  shakeOn = true;
+  addEventListener('devicemotion', onMotion);
+}
+function shake() {
+  if (now() < S.shakeAt) return;
+  S.shakeAt = now() + 3600000; S.shakes++;
+  const v = mgReward() * 8;
+  gain(v);
+  const st = $('stage');
+  for (let i = 0; i < 24; i++) {
+    const d = document.createElement('div');
+    d.className = 'chipfall';
+    d.style.left = rnd(2, 96) + '%'; d.style.animationDelay = rnd(0, 1.2) + 's'; d.style.setProperty('--s', rnd(0.7, 1.4));
+    st.append(d);
+    setTimeout(() => d.remove(), 3200);
+  }
+  SFX.gold(); buzz([40, 30, 40, 30, 80]);
+  toast(`Pluie de pépites ! +${fmt(v)}`);
+  log('Le téléphone a été secoué : pluie de pépites !');
+}
+
+// ---------- Notifications et badge ----------
+let pushPlan = [], pushIv = null;
+function sendPush(title, body) {
+  if (!S.opt.push || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const o = {body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: title};
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+  else try { new Notification(title, o); } catch {}
+}
+function planPush() {
+  pushPlan = [];
+  const t = now();
+  for (const e of S.exp) if (e.until > t) pushPlan.push({at: e.until, t: 'Expédition rentrée', b: 'Ton équipe de vaches est revenue avec des trésors !'});
+  const ready = S.pot.filter(Boolean).map(p => t + (PLANTS.find(x => x.id === p.p).t - p.g) / potSpeed() * 1000).filter(x => x > t);
+  if (ready.length) pushPlan.push({at: Math.max(...ready), t: 'Potager prêt', b: 'Tes récoltes t\'attendent !'});
+  if (S.nextBoss > t) pushPlan.push({at: S.nextBoss, t: 'Le boss arrive !', b: 'Le cookie rassis géant approche de la ferme…'});
+  if (S.bait < BAIT_MAX) pushPlan.push({at: S.baitT + (BAIT_MAX - S.bait) * BAIT_T, t: 'Appâts prêts', b: 'Les poissons mordent à l\'étang !'});
+}
+function checkPush() {
+  if (!document.hidden) return;
+  const t = now();
+  for (const p of pushPlan.filter(p => p.at <= t)) sendPush(p.t, p.b);
+  pushPlan = pushPlan.filter(p => p.at > t);
+  setBadge(badgeCount());
+}
+let lastBadge = -1;
+const badgeCount = () => S.unl.filter(id => tabDot(id)).length;
+function setBadge(n) {
+  if (n === lastBadge || !('setAppBadge' in navigator)) return;
+  lastBadge = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+async function askPush() {
+  if (typeof Notification === 'undefined') { toast('Ton navigateur ne gère pas les notifications. Sur iPhone, installe d\'abord le jeu sur l\'écran d\'accueil.'); return; }
+  const p = await Notification.requestPermission().catch(() => 'denied');
+  S.opt.push = p === 'granted';
+  toast(S.opt.push ? 'Notifications activées !' : 'Notifications refusées (tu peux changer ça dans les réglages du téléphone)');
+  render();
+}
+
+// ---------- Partager une photo ----------
+function photoSVG(p) {
+  const [a, b, g] = skyOf(p);
+  const sub = (svg, x, y, w, h) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
+  const d = new Date(p.t);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 330" width="800" height="660">
+<rect width="400" height="330" fill="#fff"/><defs><linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".62" stop-color="${b}"/><stop offset=".62" stop-color="${g}"/><stop offset="1" stop-color="${g}"/></linearGradient></defs>
+<rect x="12" y="12" width="376" height="270" fill="url(#psky)"/>
+${sub(SKIN_SVG[p.skin] || SKIN_SVG.classique, 130, 40, 140, 140)}
+${p.cows.map((c, i) => sub(cowSVG(c.r, c.race, c), 20 + i * 56, 200 - (i % 2) * 30, 70, 60)).join('')}
+${p.dog ? sub(DOG, 320, 230, 54, 40) : ''}${p.farmer ? sub(farmerSVG(p.farmer.hat, p.farmer.suit), 300, 196, 30, 46) : ''}
+<text x="200" y="312" font-family="Fredoka,Nunito,sans-serif" font-size="20" font-weight="700" fill="#3a2117" text-anchor="middle">Ma ferme MIAM · ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</text></svg>`;
+}
+async function sharePhoto(i) {
+  const p = S.photos[+i]; if (!p) return;
+  try {
+    const url = URL.createObjectURL(new Blob([photoSVG(p)], {type: 'image/svg+xml'}));
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+    const cv = document.createElement('canvas'); cv.width = 800; cv.height = 660;
+    cv.getContext('2d').drawImage(img, 0, 0, 800, 660);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const file = new File([blob], 'ferme-miam.png', {type: 'image/png'});
+    if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: 'Ma ferme MIAM', text: 'Regarde ma ferme dans MIAM !'}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ferme-miam.png'; a.click();
+    toast('Photo enregistrée');
+  } catch (e) { if (e?.name !== 'AbortError') toast('Impossible de partager la photo ici'); }
+}
+
+// ---------- Mode nuit automatique ----------
+function applyNight() {
+  const m = S.opt.nuit, h = new Date().getHours();
+  const v = m === 'auto' ? (h >= 21 || h < 7 ? 'dark' : 'light') : m === 'jour' ? 'light' : m === 'nuit' ? 'dark' : '';
+  if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+}
+
+// ---------- Astuces de Margot ----------
+const TIPS = [
+  () => S.unl.includes('pot') && 'Pense à replanter le potager : les récoltes de qualité or rendent les plats dorés !',
+  () => S.unl.includes('expe') && 'Les vaches fortes rapportent plus de trésors en expédition. Et les trésors vont au musée !',
+  () => S.unl.includes('peche') && 'À l\'étang, attends bien que le bouchon plonge avant de ferrer.',
+  () => S.cows.length > 0 && 'Caresse tes vaches : une meilleure amie produit 25 % de plus !',
+  () => S.unl.includes('village') && 'Les villageois ont peut-être une nouvelle demande pour toi.',
+  () => 'La nuit, regarde bien le ciel : une étoile filante exauce un vœu !',
+  () => 'Quand il y a un arc-en-ciel double, un pot d\'or se cache dans le pré…',
+  () => S.unl.includes('atelier') && 'Un fromage gagne de la valeur chaque jour en cave, jusqu\'à 7 jours.',
+  () => S.unl.includes('cartes') && 'Les cartes brillantes valent double pour ta production.',
+  () => 'Des fleurs poussent parfois dans le pré : tapote-les pour ton herbier !',
+  () => S.unl.includes('star') && 'Avant de renaître, choisis l\'héritière qui te suivra dans la nouvelle partie.',
+  () => S.unl.includes('cook') && 'La farine fine de l\'atelier rend tes recettes 25 % plus fortes.',
+];
+const _renderTut5 = renderTut;
+renderTut = () => {
+  if (S.tut < TUT.length || !S.tip) return _renderTut5();
+  const el = $('tut');
+  el.hidden = false;
+  el.innerHTML = `<div class="guide">${cowSVG(2, 'jersiaise', {acc: 'chapeau'})}</div><div class="tt"><b>Margot a une astuce</b><p>${S.tip}</p></div><div class="tb"><button class="buy pink" data-act="tipok">Merci Margot !</button></div>`;
+};
+
+// ---------- Écran de chargement ----------
+const FACTS = [
+  'Une vache passe environ 8 heures par jour à manger.',
+  'Une vache a un estomac à 4 compartiments.',
+  'Les vaches ont des meilleures amies, et sont stressées quand on les sépare.',
+  'Une vache peut boire jusqu\'à 100 litres d\'eau par jour.',
+  'Les vaches voient presque tout autour d\'elles, sauf juste derrière.',
+  'Chaque vache a des taches uniques, comme une empreinte digitale.',
+  'Les vaches peuvent sentir une odeur à plus de 8 km.',
+  'Une vache meugle différemment selon son humeur.',
+  'Les vaches dorment debout… mais rêvent couchées.',
+  'Un veau tient debout moins d\'une heure après sa naissance.',
+  'Les vaches reconnaissent leur nom quand on les appelle.',
+  'Le premier cookie aux pépites de chocolat a été inventé par accident, vers 1938.',
+];
+function splash() {
+  const el = $('splash'); if (!el) return;
+  if (navigator.webdriver) { el.remove(); return; }
+  $('fact').textContent = 'Le savais-tu ? ' + pick(FACTS);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); };
+  el.addEventListener('pointerdown', close, {once: true});
+  setTimeout(close, 2200);
+}
+
+// ---------- Icônes ----------
+Object.assign(ICON, {
+  fish: fishSVG('#d9a04a', false, 'carpe'),
+  jar: jarSVG('#ffb000'),
+  cheese: CHEESE_SVG,
+  flour: FLOUR_SVG,
+  isle: I(`<path d="M6 16h28l-6 14-8 6-8-6z" fill="#8a5a33" stroke="#3a2a22" stroke-width="2"/><path d="M4 16q16-6 32 0z" fill="#79c94f" stroke="#2f8a3a" stroke-width="2"/><circle cx="12" cy="8" r="3" fill="#fff"/><circle cx="16" cy="7" r="4" fill="#fff"/><circle cx="21" cy="9" r="3" fill="#fff"/>`),
+  serre: I(`<path d="M4 34V18L20 6l16 12v16z" fill="#c9f0ff" stroke="#3a2a22" stroke-width="2" opacity=".9"/><path d="M20 6v28M4 22h32" stroke="#3a2a22" stroke-width="1.5"/><circle cx="12" cy="30" r="3" fill="#45c066"/><circle cx="28" cy="29" r="4" fill="#45c066"/>`),
+});
+
+// ---------- Vues ----------
+const exoSVG = E => I(`<circle cx="20" cy="22" r="11" fill="${E.col}" stroke="#3a2a22" stroke-width="2"/><path d="M20 11q4-8 10-6q-2 6-10 6z" fill="#45c066"/>`);
+const _V5 = {...VIEWS};
+Object.assign(VIEWS, {
+  peche() {
+    regenBait();
+    const next = S.bait < BAIT_MAX ? S.baitT + BAIT_T : 0;
+    return `<h2>Pêche à l'étang</h2><p class="sub">Lance ta ligne, attends que le bouchon plonge, puis ferre vite ! Chaque nouvelle espèce donne +1 % de production. Les objets repêchés peuvent aller au musée.</p>
+      <div class="stats"><div><span>Appâts</span><b>${S.bait} / ${BAIT_MAX}</b></div>${next ? `<div><span>Prochain appât</span><b><span data-until="${next}">${mmss(next - now())}</span></b></div>` : ''}</div>
+      <div class="seg"><button class="buy pink" data-act="fish" ${S.bait < 1 ? 'disabled' : ''}>Lancer la ligne</button></div>
+      <h2>Collection (${fishSpecies()} / ${FISH.filter(f => !f.junk).length} espèces)</h2><div class="fishg">` +
+      FISH.map(F => S.fish[F.id] ? `<div class="fishc got">${fishSVG(F.col, F.junk, F.id)}<b>${F.n}</b><small>× ${S.fish[F.id]}</small></div>` : `<div class="fishc"><b>?</b><small>${F.junk ? 'Objet' : 'Poisson'}</small></div>`).join('') + '</div>';
+  },
+  atelier() {
+    growJars();
+    const nextJar = S.a.ruche ? S.jarT + jarEvery() : 0;
+    return `<h2>Ruches</h2><p class="sub">${S.a.ruche ? `${S.a.ruche} ruche${S.a.ruche > 1 ? 's' : ''} : un pot toutes les ${Math.round(jarEvery() / 60000)} min${nextJar ? ` (prochain dans <span data-until="${nextJar}">${mmss(nextJar - now())}</span>)` : ''}.` : 'Achète des ruches dans « Fermes » pour faire du miel.'} Les fleurs plantées près des ruches donnent la couleur et le goût du miel.</p>
+      <div class="seg wrap">${Object.entries(BEES).map(([k, B]) => `<button data-act="bee" data-id="${k}" class="${S.bee === k ? 'on' : ''}"><i class="sw" style="background:${B.col}"></i>${B.n}</button>`).join('')}</div>` +
+      Object.entries(BEES).map(([k, B]) => row(jarSVG(B.col), `Miel de ${B.n.toLowerCase()} × ${S.jars[k]}`, B.d, `<button class="buy ${S.jars[k] ? '' : 'off'}" data-act="jar" data-id="${k}" ${S.jars[k] ? '' : 'disabled'}>Ouvrir</button>`)).join('') +
+      `<h2>Meunerie</h2><p class="sub">Moud le blé en farine, puis tamise-la en farine fine. Chaque plat cuisiné utilise 1 farine fine s'il y en a : ses effets durent 25 % de plus.</p>` +
+      row(FLOUR_SVG, `Farine × ${S.flour.f}`, '20 blé → 1 farine', `<button class="buy ${S.ing.ble >= 20 ? '' : 'off'}" data-act="moudre">Moudre</button>`) +
+      row(FLOUR_SVG.replace('#f2cd57', '#ffffff'), `Farine fine × ${S.flour.ff}`, '3 farines → 1 farine fine', `<button class="buy ${S.flour.f >= 3 ? '' : 'off'}" data-act="tamiser">Tamiser</button>`) +
+      `<h2>Fromagerie</h2><p class="sub">Un fromage coûte 30 lait. Plus il vieillit en cave, plus il vaut cher : jusqu'à x4,5 après 7 jours. ${S.cheese.length} / ${CHEESE_MAX} places.</p>
+      <div class="seg"><button class="buy ${S.ing.lait >= 30 && S.cheese.length < CHEESE_MAX ? '' : 'off'}" data-act="cheese">Faire un fromage (30 lait)</button></div>` +
+      S.cheese.map((ch, i) => row(CHEESE_SVG, `Fromage n°${i + 1}`, `Affiné depuis ${cheeseAge(ch)} · vaut ${fmt(cheeseVal(ch))}`, `<button class="buy" data-act="sellcheese" data-id="${i}">Vendre</button>`)).join('');
+  },
+  serre() {
+    if (!S.serreOn) return `<h2>Serre</h2><p class="sub">Une serre bien chaude pour faire pousser des plantes exotiques : cacao, café et noix de coco. Elles poussent 50 % plus vite en hiver.</p>` + row(ICON.serre, 'Construire la serre', '3 places de culture', buyBtn('serrebuild', '', SERRE_COST));
+    return `<h2>Serre</h2><p class="sub">Saison : ${season().n}${serreSpeed() > 1 ? ' : tout pousse 50 % plus vite !' : '.'}</p><div class="stats">${EXO.map(E => `<div><span>${E.n}</span><b>${S.exo[E.id]}</b></div>`).join('')}</div>` +
+      S.serre.map((p, i) => {
+        if (!p) return row(ICON.serre, `Place ${i + 1}`, 'Vide', `<div class="two">${EXO.map(E => `<button class="buy" data-act="serreplant" data-id="${i}:${E.id}">${E.n}<br><small>${Math.round(E.t / 60)} min</small></button>`).join('')}</div>`);
+        const E = EXO.find(x => x.id === p.p), done = p.g >= E.t;
+        return row(exoSVG(E), E.n, done ? 'Prêt !' : `<span class="qbar"><i style="width:${p.g / E.t * 100}%"></i></span>Encore ${mmss((E.t - p.g) / serreSpeed() * 1000)}`, done ? `<button class="buy pink" data-act="serreharvest" data-id="${i}">Récolter</button>` : `<button class="buy" disabled>Pousse…</button>`);
+      }).join('') +
+      `<h2>Recettes exotiques</h2>` + EXO_REC.map(R => { const ok = Object.entries(R.cost).every(([k, v]) => S.exo[k] >= v); return row(ICON.b_four, R.n, `${R.d}<br><small>${Object.entries(R.cost).map(([k, v]) => `${v} ${EXO.find(e => e.id === k).n.toLowerCase()}`).join(' · ')}</small>`, `<button class="buy ${ok ? '' : 'off'}" data-act="exocook" data-id="${R.id}">Cuisiner</button>`); }).join('');
+  },
+  ile() {
+    const next = ISLE[S.isle];
+    return `<h2>Île céleste</h2><p class="sub">Une ferme flottante au-dessus des nuages, qui reste à chaque renaissance. Chaque partie construite donne +10 % de production pour toujours.</p>
+      <div class="isle">${isleSVG()}</div>` +
+      ISLE.map((P, i) => row(ICON.isle, P.n, P.d, i < S.isle ? doneBtn('Construit') : i === S.isle ? buyBtn('isle', '', P.c) : `<button class="buy" disabled>Plus tard</button>`)).join('') +
+      (next ? '' : '<p>L\'île céleste est terminée ! Le temple du cookie veille sur ta ferme.</p>');
+  },
+  cartes() {
+    const cost = Math.ceil(mgReward() * 40);
+    return `<h2>Cartes de vaches</h2><p class="sub">Ouvre des paquets de 3 cartes. Chaque carte différente donne +0,5 % de production et chaque carte brillante +1 %. ${cardCount()} / ${ALL_RACES.length} cartes · ${shinyCards()} brillantes.</p>
+      <div class="seg wrap">${S.packs ? `<button class="buy pink" data-act="pack" data-id="free">Ouvrir un paquet (${S.packs} en réserve)</button>` : ''}<button class="buy" data-act="pack" data-id="t" ${S.tickets >= 2 ? '' : 'disabled'}>Paquet : 2 tickets</button><button class="buy" data-act="pack" data-id="c" data-cost="${cost}">Paquet : ${fmt(cost)}</button></div>
+      <div class="cards">` + ALL_RACES.map(R => {
+        const n = S.cards[R.id] || 0, sh = S.cards[R.id + '*'] || 0;
+        return n || sh ? `<div class="tcard ${sh ? 'brill' : ''}"><div class="art">${cowSVG(sh ? 4 : 2, R.id, sh ? {s: 1} : {})}</div><b>${R.n}</b><small>× ${n}${sh ? ` · ★ ${sh}` : ''}</small></div>` : `<div class="tcard back"><b>?</b></div>`;
+      }).join('') + '</div>';
+  },
+  musee() {
+    const owned = Object.entries(S.treasures).filter(([, n]) => n > 0);
+    return `<h2>Musée de la ferme</h2><p class="sub">Expose tes trésors d'expédition et tes trouvailles de pêche. Chaque objet exposé donne +2 % de production pour toujours. ${Object.keys(S.museum).length} objet(s) exposé(s).</p>
+      <div class="museum">${Object.keys(S.museum).map(k => `<div class="vitrine"><div class="plinth">${ICON.trophy}</div><b>${esc(k)}</b></div>`).join('') || '<p class="sub">La salle est encore vide…</p>'}</div>
+      <h2>Réserve</h2>` + (owned.length ? owned.map(([k, n]) => row(ICON.trophy, `${esc(k)} × ${n}`, S.museum[k] ? 'Déjà exposé (le reste peut s\'échanger au marchand… un jour)' : 'Pas encore exposé', S.museum[k] ? doneBtn('Exposé') : `<button class="buy pink" data-act="exhibit" data-id="${esc(k)}">Exposer</button>`)).join('') : '<p class="sub">Aucun trésor en réserve. Pars en expédition ou va pêcher !</p>');
+  },
+  herbier() {
+    return `<h2>Herbier</h2><p class="sub">Des fleurs poussent parfois dans le pré : tapote-les vite avant qu'elles ne fanent ! Chaque espèce donne +1 % de production, et l'herbier complet +10 % de plus. ${herbCount()} / ${FLOWERS.length}.</p><div class="herb">` +
+      FLOWERS.map(F => S.herb[F.id] ? `<div class="page got">${flowerSVG(F)}<b>${F.n}</b><small>× ${S.herb[F.id]}</small></div>` : `<div class="page"><b>?</b><small>${F.w <= 2 ? 'Très rare' : F.w <= 8 ? 'Rare' : 'Commune'}</small></div>`).join('') + '</div>';
+  },
+  star: () => {
+    const fav = S.cows.filter(c => !c.u).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || b.r - a.r || b.l - a.l);
+    const heir = S.cows.find(c => c.id === S.heir);
+    return _V5.star() + `<h2>Héritage</h2><p class="sub">Choisis une vache qui te suivra dans la nouvelle partie après la renaissance${S.perk.garde ? ' (tu gardes déjà tout ton troupeau grâce à la boutique céleste)' : ''}.</p>` +
+      (fav.length ? `<div class="lab"><select id="heir" aria-label="Héritière">${fav.map(c => `<option value="${c.id}" ${c.id === S.heir ? 'selected' : ''}>${esc(c.n)} (${RAR[c.r].n}, niv. ${c.l})</option>`).join('')}</select><button class="buy" data-act="heir">Choisir</button></div>` : '') +
+      (heir ? `<p>Héritière : <b>${esc(heir.n)}</b></p>` : '<p class="sub">Aucune héritière choisie.</p>');
+  },
+  opt: () => _V5.opt().replace('<h3>Sons et notifications</h3>', `<h3>Mode nuit</h3><div class="seg wrap">${[['sys', 'Comme le téléphone'], ['auto', 'Selon l\'heure'], ['jour', 'Toujours clair'], ['nuit', 'Toujours sombre']].map(([k, n]) => `<button data-act="nuit" data-id="${k}" class="${S.opt.nuit === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <h3>Appli</h3><div class="seg wrap"><button data-act="push" class="${S.opt.push ? 'on' : ''}">Notifications sur le téléphone : ${S.opt.push ? 'oui' : 'non'}</button><button data-act="shake" class="${S.opt.shake ? 'on' : ''}">Secouer pour une pluie de pépites : ${S.opt.shake ? 'oui' : 'non'}</button></div>
+    <p class="sub">Les notifications arrivent quand le jeu est installé et encore ouvert en arrière-plan (le téléphone peut le mettre en pause). Secouer marche une fois par heure.</p><h3>Sons et notifications</h3>`),
+  album: () => _V5.album().replace(/<button class="buy ghost" data-act="delphoto" data-id="(\d+)"/g, '<button class="buy ghost" data-act="sharephoto" data-id="$1" aria-label="Partager la photo">Partager</button><button class="buy ghost" data-act="delphoto" data-id="$1"'),
+});
+function isleSVG() {
+  const n = S.isle;
+  return `<svg viewBox="0 0 300 170" aria-hidden="true"><defs><linearGradient id="isky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ad4ff"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient></defs><rect width="300" height="170" rx="14" fill="url(#isky)"/>
+  ${[[40, 30], [230, 22], [150, 150]].map(([x, y]) => `<g fill="#fff" opacity=".9"><circle cx="${x}" cy="${y}" r="10"/><circle cx="${x + 12}" cy="${y - 4}" r="13"/><circle cx="${x + 26}" cy="${y}" r="9"/></g>`).join('')}
+  ${n >= 1 ? `<path d="M90 100h120l-20 34-40 22-40-22z" fill="#8a5a33" stroke="#3a2a22" stroke-width="3"/><path d="M110 134l10 16M190 134l-10 16" stroke="#5a3418" stroke-width="3"/>` : `<path d="M90 100h120l-20 34-40 22-40-22z" fill="none" stroke="#3a2a2255" stroke-width="3" stroke-dasharray="6 6"/>`}
+  ${n >= 2 ? `<path d="M84 102q66-26 132 0z" fill="#9be07a" stroke="#2f8a3a" stroke-width="3"/><g fill="#fff"><circle cx="102" cy="94" r="5"/><circle cx="196" cy="94" r="5"/></g>` : ''}
+  ${n >= 3 ? ['#e0262f', '#ffd23f', '#45c066', '#3d8bff'].map((c, i) => `<path d="M${0} ${150 - i * 5} Q50 ${80 - i * 5} 96 ${98 - i * 2}" stroke="${c}" stroke-width="4" fill="none"/>`).join('') : ''}
+  ${n >= 4 ? `<rect x="188" y="62" width="12" height="32" fill="#fff3e2" stroke="#3a2a22" stroke-width="2"/><g transform="translate(194 62)" class="spin">${[0, 90, 180, 270].map(a => `<rect x="-2" y="-22" width="4" height="22" fill="#ff7fa3" stroke="#3a2a22" transform="rotate(${a})"/>`).join('')}</g>` : ''}
+  ${n >= 5 ? `<path d="M128 92V64l22-16 22 16v28z" fill="#ffe9b8" stroke="#a87400" stroke-width="3"/><circle cx="150" cy="70" r="9" fill="#d9934a" stroke="#8a5a33" stroke-width="2"/><circle cx="147" cy="68" r="2" fill="#4a2614"/><circle cx="153" cy="72" r="1.6" fill="#4a2614"/>` : ''}
+  </svg>`;
+}
+const _td5 = tabDot4;
+tabDot4 = id => {
+  if (id === 'peche') { regenBait(); return S.bait >= BAIT_MAX; }
+  if (id === 'atelier') return Object.values(S.jars).some(Boolean);
+  if (id === 'serre') return S.serre.some(p => p && p.g >= EXO.find(x => x.id === p.p).t);
+  if (id === 'cartes') return S.packs > 0;
+  if (id === 'musee') return Object.keys(S.treasures).some(k => S.treasures[k] > 0 && !S.museum[k]);
+  if (id === 'herd') return S.cows.some(c => bdayDue(c) || (!c.sage && ageDays(c) >= 14 && !c.sageNo));
+  return _td5(id);
+};
+
+// ---------- Fiche de vache : âge, anniversaire, sagesse ----------
+const _cowExtra5 = cowExtra;
+cowExtra = c => {
+  const age = ageDays(c);
+  let h = `<p class="sub">Âge : ${age < 1 ? 'moins d\'un jour' : `${age} jour${age > 1 ? 's' : ''}`}${c.sage ? ' · Vache sage : elle ne produit plus mais conseille le troupeau (+3 % de production)' : ''}${c.alien ? ' · Souvenir de l\'espace (+10 %)' : ''}</p>`;
+  if (bdayDue(c)) h += `<div class="sheetb"><button class="buy pink" data-act="bday" data-id="${c.id}">Fêter ses ${Math.floor(age / 7)} semaine${age >= 14 ? 's' : ''} ! (gâteau)</button></div>`;
+  if (!c.sage && age >= 14 && !c.u) h += `<div class="sheetb"><button class="buy" data-act="sage" data-id="${c.id}" data-confirm="1">Devenir une vache sage</button></div>`;
+  return h + _cowExtra5(c);
+};
+
+// ---------- Succès ----------
+ACH.push(
+  ['Pêcheur du dimanche', 'Attraper un poisson', () => fishSpecies() >= 1],
+  ['Grand pêcheur', 'Attraper toutes les espèces de poissons', () => fishSpecies() >= 6],
+  ['Botaniste', 'Compléter l\'herbier', () => herbCount() >= FLOWERS.length],
+  ['Collectionneur', 'Avoir 10 cartes différentes', () => cardCount() >= 10],
+  ['Conservateur', 'Exposer 5 objets au musée', () => Object.keys(S.museum).length >= 5],
+  ['Rencontre du 3e type', 'Sauver une vache d\'un OVNI', () => S.ufoWins >= 1],
+  ['Bonne affaire', 'Acheter au marchand ambulant', () => S.bought >= 1],
+  ['Vœu exaucé', 'Attraper une étoile filante', () => S.wishes >= 1],
+  ['Au-dessus des nuages', 'Terminer l\'île céleste', () => S.isle >= ISLE.length],
+  ['Joyeux anniversaire', 'Fêter l\'anniversaire d\'une vache', () => S.bdays >= 1],
+  ['Sagesse', 'Avoir une vache sage', () => sageCount() >= 1],
+  ['Tremblement de ferme', 'Secouer le téléphone', () => S.shakes >= 1, true],
+);
+
+// ---------- Actions ----------
+Object.assign(ACTS, {
+  fish() { goFish(); return true; },
+  bee(k) { S.bee = k; },
+  jar(k) { useJar(k); },
+  moudre() { if (S.ing.ble >= 20) { S.ing.ble -= 20; S.gq.ble = Math.min(S.gq.ble || 0, S.ing.ble); S.flour.f++; SFX.good(); } },
+  tamiser() { if (S.flour.f >= 3) { S.flour.f -= 3; S.flour.ff++; SFX.good(); } },
+  cheese() { if (S.ing.lait >= 30 && S.cheese.length < CHEESE_MAX) { S.ing.lait -= 30; S.gq.lait = Math.min(S.gq.lait || 0, S.ing.lait); S.cheese.push({t: now(), base: mgReward() * 6}); SFX.good(); toast('Fromage mis en cave'); } },
+  sellcheese(i) { const ch = S.cheese[+i]; if (!ch) return; const v = cheeseVal(ch); gain(v); S.cheese.splice(+i, 1); SFX.gold(); toast(`Fromage vendu : +${fmt(v)}`); },
+  serrebuild() { if (!S.serreOn && spend(SERRE_COST)) { S.serreOn = 1; log('La serre a été construite'); } },
+  serreplant(arg) { const [i, id] = arg.split(':'); if (!S.serre[+i] && spend(plantCost())) S.serre[+i] = {p: id, g: 0}; },
+  serreharvest(i) { const p = S.serre[+i]; if (!p) return; const E = EXO.find(x => x.id === p.p); if (p.g < E.t) return; S.exo[E.id] += 2; S.serre[+i] = null; SFX.good(); toast(`+2 ${E.n.toLowerCase()}`); },
+  exocook(id) { const R = EXO_REC.find(x => x.id === id); if (!Object.entries(R.cost).every(([k, v]) => S.exo[k] >= v)) { SFX.bad(); return; } for (const [k, v] of Object.entries(R.cost)) S.exo[k] -= v; R.go(); S.baked++; addXp(20); SFX.gold(); toast(`${R.n} : ${R.d}`); },
+  isle() { const P = ISLE[S.isle]; if (P && spend(P.c)) { S.isle++; dirtyCows(); log(`Île céleste : ${P.n} construit`); SFX.fanfare(); } },
+  pack(k) {
+    if (k === 'free') { if (!S.packs) return; S.packs--; }
+    else if (k === 't') { if (S.tickets < 2) return; S.tickets -= 2; }
+    else if (!spend(Math.ceil(mgReward() * 40))) return;
+    const got = Array.from({length: 3}, () => { const R = pick(ALL_RACES), sh = Math.random() < 0.1; const key = R.id + (sh ? '*' : ''); const nw = !S.cards[key]; S.cards[key] = (S.cards[key] || 0) + 1; return {R, sh, nw}; });
+    dirtyCows(); SFX.fanfare();
+    openModal(`<h2>Paquet de cartes</h2><div class="cards open">${got.map(g => `<div class="tcard flip ${g.sh ? 'brill' : ''}"><div class="art">${cowSVG(g.sh ? 4 : 2, g.R.id, g.sh ? {s: 1} : {})}</div><b>${g.R.n}</b><small>${g.sh ? 'Brillante ! ' : ''}${g.nw ? 'Nouvelle' : 'Double'}</small></div>`).join('')}</div><button class="buy" data-act="close">Super !</button>`);
+    return false;
+  },
+  exhibit(k) { if (!S.treasures[k] || S.museum[k]) return; S.treasures[k]--; S.museum[k] = 1; dirtyCows(); SFX.fanfare(); log(`Le musée expose : ${k}`); toast(`${k} est exposé au musée (+2 %)`); },
+  heir() { const id = +$('heir')?.value; if (findCow(id)) { S.heir = id; toast(`${findCow(id).n} sera ton héritière`); } },
+  nuit(k) { S.opt.nuit = k; applyNight(); },
+  push() { if (S.opt.push) { S.opt.push = false; return; } askPush(); return true; },
+  shake() {
+    if (S.opt.shake) { S.opt.shake = false; return; }
+    const go = () => { S.opt.shake = true; enableShake(); toast('Secoue ton téléphone pour une pluie de pépites !'); render(); };
+    if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then(p => p === 'granted' ? go() : toast('Accès aux mouvements refusé')).catch(() => toast('Accès aux mouvements refusé'));
+    else if (typeof DeviceMotionEvent !== 'undefined') go();
+    else toast('Cet appareil ne détecte pas les secousses');
+    return true;
+  },
+  sharephoto(i) { sharePhoto(i); return true; },
+  tipok() { S.tip = ''; S.tipAt = now() + rnd(10, 15) * 60000; renderTut(); return true; },
+  merch(i) {
+    const M = S.merchant; if (!M || M.until < now() || M.got.includes(+i)) return true;
+    const it = M.items[+i];
+    if (!spend(it.c)) { SFX.bad(); return true; }
+    M.got.push(+i); S.bought++;
+    WARES[it.k].go();
+    SFX.gold(); toast('Acheté : ' + WARES[it.k].n);
+    if (it.k !== 'mystere') openMerchant();
+  },
+  wish(k) {
+    modalLock = false; S.wishes++;
+    if (k === 'r') { const v = mgReward() * 20; gain(v); toast(`Vœu de richesse : +${fmt(v)}`); }
+    if (k === 'c') { S.tickets += 3; toast('Vœu de chance : +3 tickets'); }
+    if (k === 'a') { for (const c of S.cows) c.am = Math.min(100, (c.am || 0) + 10); dirtyCows(); toast('Vœu d\'amour : tes vaches t\'adorent encore plus !'); }
+    log('Un vœu a été fait sur une étoile filante');
+    closeModal();
+  },
+  bday(id) {
+    const c = findCow(id); if (!c || !bdayDue(c)) return;
+    c.bday = Math.floor(ageDays(c) / 7); c.am = Math.min(100, (c.am || 0) + 10); S.tickets++; S.bdays++;
+    dirtyCows(); renderHerd(); SFX.fanfare();
+    const r = document.querySelector('.cowsheet')?.getBoundingClientRect();
+    if (r) for (let i = 0; i < 6; i++) burst(r.left + Math.random() * r.width, r.top + 20, 0, false, i ? '♥' : 'Joyeux anniversaire !');
+    log(`Anniversaire de ${c.n} (${c.bday} semaine${c.bday > 1 ? 's' : ''})`);
+    toast(`Joyeux anniversaire ${c.n} ! +1 ticket, +10 d'amitié`);
+  },
+  sage(id) { const c = findCow(id); if (!c || c.sage || c.u) return; c.sage = 1; dirtyCows(); renderHerd(); log(`${c.n} est devenue une vache sage`); toast(`${c.n} devient sage et conseille le troupeau (+3 %)`); },
+});
+// La fiche montre le chapeau de fête le jour de l'anniversaire
+const _openCow5 = openCow;
+openCow = id => { const c = S.cows.find(x => x.id === id); if (c) c.party = bdayDue(c) ? 1 : 0; _openCow5(id); };
+
+// ---------- Tic et démarrage ----------
+let lastMin = 0;
+function v5Tick(t) {
+  for (const el of document.querySelectorAll('#stage [data-until], #mbox [data-until]')) el.textContent = mmss(+el.dataset.until - t);
+  if (t > S.nextUfo && S.clicks > 100) spawnUfo();
+  if (!S.merchant && t > S.nextMerchant && S.total >= 5e4) newMerchant();
+  if (S.merchant && S.merchant.until < t) { S.merchant = null; $('wagon')?.remove(); }
+  else if (S.merchant) showWagon();
+  if (t > S.nextStar) spawnStar();
+  if (weather() === 'arc') spawnPotGold();
+  else $('rainbow2')?.remove();
+  if (t > S.nextFlower) spawnFlower();
+  if (S.tut >= TUT.length && !S.tip && t > S.tipAt && $('modal').hidden) {
+    const list = TIPS.map(f => f()).filter(Boolean);
+    S.tip = pick(list); renderTut();
+  }
+  if (t - lastMin > 30000) {
+    lastMin = t;
+    regenBait(); growJars(); applyNight();
+    for (const c of S.cows) if (bdayDue(c) && c.bdayN !== Math.floor(ageDays(c) / 7)) { c.bdayN = Math.floor(ageDays(c) / 7); notify(`C'est l'anniversaire de ${c.n} ! Va la fêter dans sa fiche.`); }
+    setBadge(badgeCount());
+  }
+}
+function v5Start() {
+  applyNight();
+  splash();
+  if (S.opt.shake) enableShake();
+  const q = new URLSearchParams(location.search).get('tab');
+  if (q && S.unl.includes(q)) S.tab = q;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { planPush(); pushIv ||= setInterval(checkPush, 30000); }
+    else { clearInterval(pushIv); pushIv = null; setBadge(badgeCount()); }
+  });
+  if (S.merchant) showWagon();
+}
+
+// ================================================================
 //  Boucle
 // ================================================================
 function checkAch() {
@@ -2728,6 +3449,7 @@ function frame() {
     checkAch();
     checkChal();
     v4Tick(t);
+    v5Tick(t);
     if (t > S.w.until) newWeather();
     if (chal('meteo') && S.w.until - t > 60000) S.w.until = t + 60000;
     const tod = timeOfDay();
@@ -2767,6 +3489,7 @@ function start(hotData) {
   applyTheme();
   renderFarmer();
   initWatch();
+  v5Start();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (now() > S.w.until) newWeather(true); else applyScene();
   lastTod = timeOfDay();

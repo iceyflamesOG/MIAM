@@ -1,6 +1,6 @@
 // MIAM : fonctionne hors ligne. Sert la version en cache tout de suite,
 // puis télécharge la nouvelle en arrière-plan pour le prochain lancement.
-const CACHE = 'miam-v1';
+const CACHE = 'miam-v2';
 const FILES = ['./', 'index.html', 'style.css', 'game.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', e => {

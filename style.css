@@ -471,3 +471,83 @@ select:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:2px solid #fff6}
 @media (prefers-reduced-motion:reduce){.new,#tut .guide,#farmer,.uniq svg{animation:none}}
 .vil .tx p.bub{color:#3a2117;font-size:14px}
+
+/* ---------- v5 ---------- */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;background:linear-gradient(#6fc7ff,#d4f0ff 60%,#79c94f 60%);color:#3a2117;transition:opacity .45s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sc{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d08a,#d9934a 65%,#a8642a);box-shadow:inset 18px -12px 0 -6px #0000,0 8px 0 #0002;position:relative;animation:bob 1.2s ease-in-out infinite}
+#splash .sc::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 35%,#4a2614 7px,transparent 8px),radial-gradient(circle at 62% 28%,#4a2614 6px,transparent 7px),radial-gradient(circle at 55% 62%,#4a2614 8px,transparent 9px),radial-gradient(circle at 28% 68%,#4a2614 5px,transparent 6px),radial-gradient(circle at 76% 55%,#4a2614 5px,transparent 6px)}
+#splash h1{margin:6px 0 0;font:700 54px Fredoka,sans-serif;letter-spacing:2px;text-shadow:0 3px 0 #fff}
+#splash p{max-width:320px;margin:0;padding:10px 14px;border-radius:14px;background:#fff3e2;font-weight:700;font-size:15px;line-height:1.4;box-shadow:0 4px 0 #d9b98a}
+.fishg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.fishc{background:var(--choc2);border-radius:14px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--muted)}
+.fishc b{color:var(--cream);font-size:13px}
+.fishc>b:only-of-type:first-child{font-size:26px}
+.fishc svg{width:52px;height:auto}
+.fishc.got{background:#2f4a6a}
+.pond{position:relative;height:160px;margin:10px 0;border-radius:50%/40%;background:radial-gradient(ellipse at 50% 45%,#7ad0ff,#3d8bff 70%,#2a6ac0);border:6px solid #79c94f;overflow:hidden}
+.pond::before{content:"";position:absolute;left:50%;top:-10px;width:2px;height:80px;background:#fff8}
+.bob{position:absolute;left:calc(50% - 10px);top:62px;width:20px;height:24px;border-radius:50% 50% 45% 45%;background:linear-gradient(#e0262f 50%,#fff 50%);border:2px solid #3a2117;animation:float 1.4s ease-in-out infinite}
+.bob.down{animation:dip .25s ease-in-out infinite alternate}
+@keyframes float{50%{transform:translateY(4px)}}
+@keyframes dip{to{transform:translateY(16px) scale(.8)}}
+#ufo{position:absolute;inset:0;z-index:7;pointer-events:none}
+#ufo .ship{position:absolute;left:calc(50% - 60px);top:8%;width:120px;border:0;padding:0;background:none;pointer-events:auto;animation:hover 1s ease-in-out infinite alternate;touch-action:manipulation}
+#ufo .ship svg{width:100%;height:auto}
+#ufo .bubble{top:-14px}
+#ufo .beam{position:absolute;left:calc(50% - 50px);top:calc(8% + 60px);width:100px;bottom:14%;background:linear-gradient(#ffffa080,#ffffa020);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%)}
+#ufo .victim{position:absolute;left:calc(50% - 35px);bottom:16%;width:70px;animation:lift 8s ease-in forwards}
+#ufo .victim svg{width:100%;height:auto}
+#ufo.gone .ship,#ufo.gone .victim{transition:transform .8s,opacity .8s;transform:translateY(-300px);opacity:0}
+#ufo.flee .ship{transition:transform .9s;transform:translate(400px,-200px)}
+#ufo.flee .beam,#ufo.gone .beam{opacity:0}
+#ufo.flee .victim{animation:none;transition:transform .5s;transform:translateY(0)}
+@keyframes hover{to{transform:translateY(6px) rotate(-3deg)}}
+@keyframes lift{to{transform:translateY(-140px) rotate(8deg)}}
+#wagon{position:absolute;left:4%;bottom:26%;z-index:5;width:96px;border:0;padding:0;background:none;animation:bob 1.6s ease-in-out infinite;touch-action:manipulation}
+#wagon svg{width:100%;height:auto}
+#wagon .bubble{font-size:13px}
+#star{position:absolute;left:-130px;top:12%;z-index:7;width:130px;border:0;padding:12px 0;background:none;animation:shoot 3.2s linear forwards;touch-action:manipulation}
+#star svg{width:100%;height:auto}
+@keyframes shoot{to{transform:translate(560px,90px)}}
+#rainbow2{position:absolute;left:0;right:0;bottom:22%;height:60%;z-index:1;pointer-events:none;animation:fadein 2s}
+#rainbow2 svg{width:100%;height:100%}
+@keyframes fadein{from{opacity:0}}
+#potor{position:absolute;bottom:20%;z-index:3;width:42px;border:0;padding:0;background:none;animation:glow 1.2s ease-in-out infinite alternate;touch-action:manipulation}
+#potor svg{width:100%;height:auto}
+.flower{position:absolute;z-index:3;width:26px;border:0;padding:0;background:none;animation:sprout .6s ease-out,sway 2s ease-in-out .6s infinite alternate;transform-origin:bottom;touch-action:manipulation}
+.flower svg{width:100%;height:auto;display:block}
+@keyframes sprout{from{transform:scaleY(0)}}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.chipfall{position:absolute;top:-20px;z-index:8;width:calc(14px * var(--s));height:calc(14px * var(--s));border-radius:50% 50% 45% 45%;background:#4a2614;box-shadow:inset 2px 2px 0 #7a4a2a;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(200deg)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cards.open{grid-template-columns:repeat(3,1fr);margin:10px 0}
+.tcard{aspect-ratio:5/7;border-radius:12px;background:linear-gradient(#fff3e2,#f2dcb4);color:#3a2117;border:3px solid #c98a4a;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;text-align:center;font-size:12px}
+.tcard b{font-size:12px;line-height:1.1}
+.tcard small{color:#8a5a33;font-size:11px}
+.tcard .art{width:90%;background:#9be07a;border-radius:8px;padding:4px}
+.tcard .art svg{width:100%;height:auto}
+.tcard.brill{border-color:#ffd23f;background:linear-gradient(135deg,#ffe9f2,#e6f0ff 40%,#fff6c0 70%,#e8ffe8);box-shadow:0 0 12px #ffd23f99}
+.tcard.back{background:repeating-linear-gradient(45deg,#7a4a2a,#7a4a2a 8px,#8a5a33 8px,#8a5a33 16px);border-color:#5a3418;justify-content:center}
+.tcard.back b{color:#ffe9b8;font-size:28px}
+.tcard.flip{animation:flip .6s ease-out backwards}
+.tcard.flip:nth-child(2){animation-delay:.25s}.tcard.flip:nth-child(3){animation-delay:.5s}
+@keyframes flip{from{transform:rotateY(90deg) scale(.8)}}
+.museum{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;padding:10px;margin-bottom:10px;border-radius:16px;background:linear-gradient(#5a3a2a,#3a2117)}
+.vitrine{text-align:center;font-size:12.5px}
+.plinth{width:60px;height:60px;margin:0 auto 4px;border-radius:10px;background:#9ee8ff33;border:2px solid #9ee8ff88;display:grid;place-items:center}
+.plinth svg{width:70%;height:auto}
+.herb{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.herb .page{aspect-ratio:3/4;border-radius:6px;background:#fbf4e4;color:#5a3418;border:1px solid #d9c39a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:12px;box-shadow:2px 3px 0 #0003}
+.herb .page>b:first-child{font-size:24px;color:#c9b48a}
+.herb .page svg{width:40px;height:auto}
+.herb .page small{color:#8a6a3a}
+.isle{margin:0 0 12px;border-radius:14px;overflow:hidden}
+.isle svg{width:100%;height:auto;display:block}
+.spin{animation:spin 4s linear infinite;transform-box:view-box}
+@keyframes spin{from{transform:translate(194px,62px) rotate(0)}to{transform:translate(194px,62px) rotate(360deg)}}
+.wishes .buy{line-height:1.25}
+@media (prefers-reduced-motion:reduce){#splash .sc,#ufo .ship,#wagon,.flower,.bob,.spin{animation:none}}
+#wagon .bubble,#ufo .bubble{white-space:nowrap}
+#ufo.flee .ship{animation:none}
