@@ -28,3 +28,10 @@ Jeu de cookie à tapoter : ouvre `index.html` dans un navigateur (téléphone ou
 - Saisons, machines (moissonneuse, trayeuse, camion), village avec 4 villageois et leurs histoires, carte de la ferme à explorer, vitrine qui vend aux passants
 - Niveau de chef et fours, ingrédients de qualité or (plats dorés), mini-jeux tape-taupe, labyrinthe et trois cookies alignés, tour du boss, énigme du jour
 - Succès secrets, album photo, fermier à habiller, journal de la ferme, thèmes de couleur (chocolat, fraise, pistache, myrtille)
+
+## Installer sur le téléphone (PWA)
+
+Le jeu est une application web installable (`manifest.json`, `sw.js`, `icons/`) qui fonctionne hors ligne.
+Une fois en ligne en HTTPS (par exemple GitHub Pages) :
+- iPhone, Safari : bouton Partager → « Sur l'écran d'accueil »
+- Android, Chrome : menu ⋮ → « Installer l'application »

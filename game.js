@@ -2767,6 +2767,7 @@ function start(hotData) {
   applyTheme();
   renderFarmer();
   initWatch();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (now() > S.w.until) newWeather(true); else applyScene();
   lastTod = timeOfDay();
   if (!S.hist.length) { S.hist.push([now(), baseCps()]); S.lastHist = now(); }
