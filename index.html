@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>MIAM</title>
-<meta name="claude:search" content="MIAM est un jeu incrémental de type clicker : on tapote un gros cookie au milieu d'un pré pour gagner des miettes, on achète améliorations, bâtiments, fermes et animaux, et on invoque des vaches de races et raretés variées dans un gacha avec bannières. Il y a un Vachedex, une nurserie, un potager, une cuisine avec recettes secrètes, des commandes de clients, un marché, des mini-jeux, un boss, des quêtes et un calendrier, une ligue, un prestige, une météo, un cycle jour/nuit et des évènements saisonniers. Ciel bleu, collines vertes, vaches qui broutent et panneau chocolat.">
+<meta name="claude:search" content="MIAM est un jeu incrémental de type clicker : on tapote un gros cookie au milieu d'un pré pour gagner des miettes, on achète améliorations, bâtiments, fermes et animaux, et on invoque des vaches de races et raretés variées dans un gacha avec bannières. Il y a un Vachedex, une nurserie, un potager, une cuisine avec recettes secrètes, des commandes de clients, un marché, des mini-jeux, un boss, des quêtes et un calendrier, une ligue, un prestige, une météo, un cycle jour/nuit et des évènements saisonniers, un tutoriel avec une vache-guide, des menus par sections, des talents et de l'amitié pour les vaches, des expéditions, un concours agricole, des vaches uniques, des saisons, des machines, un village, une carte à explorer, une vitrine, un niveau de chef, une tour de boss, une énigme du jour, un album photo, un fermier à habiller, un journal et des thèmes de couleur. Ciel bleu, collines vertes, vaches qui broutent et panneau chocolat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -25,12 +25,13 @@
     <div id="weather"></div>
     <div id="hud"></div>
     <div id="herd"></div>
+    <button id="photo" aria-label="Prendre une photo">Photo</button><div id="farmer"></div>
     <button id="cookie" aria-label="Tapoter le cookie"></button>
     <p id="perclick">+1 par tapotement</p>
   </section>
 
   <section id="side">
-    <nav id="tabs"></nav>
+    <div id="tut" hidden></div><div id="navs"><nav id="sections" aria-label="Sections"></nav><nav id="tabs" aria-label="Onglets"></nav></div>
     <div id="panel"></div>
   </section>
 </main>

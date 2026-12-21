@@ -323,7 +323,7 @@ ${[[16,38],[26,40],[44,40],[54,38]].map(([x,y])=>`<rect x="${x}" y="${y}" width=
 <circle cx="62.2" cy="14.3" r=".7" fill="#fff"/><circle cx="71.7" cy="14.3" r=".7" fill="#fff"/>
 ${fringe}${top}${crown}${acc}</svg>`;
 }
-const cowCls = c => [c.s && 'shiny', c.v === 'arc' && 'arcv', c.v === 'fantome' && 'ghost', c.v === 'doree' && 'goldv', c.e && 'evo'].filter(Boolean).join(' ');
+const cowCls = c => [c.s && 'shiny', c.v === 'arc' && 'arcv', c.v === 'fantome' && 'ghost', c.v === 'doree' && 'goldv', c.e && 'evo', c.u && 'uniq'].filter(Boolean).join(' ');
 const HEN = `<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M14 32v4M22 32v4" stroke="#e08a1e" stroke-width="2"/><path d="M6 16q-2-10 6-8 q10 0 16 8 q4 16-12 16 q-12 0-10-16z" fill="#fff" stroke="#3a2a22" stroke-width="2"/><circle cx="28" cy="12" r="7" fill="#fff" stroke="#3a2a22" stroke-width="2"/><path d="M26 5 q2-4 4 0 q2-3 3 1" fill="#e0262f"/><path d="M34 12 l5 2 l-5 2z" fill="#ffb000"/><circle cx="30" cy="11" r="1.4" fill="#222"/><path d="M28 18 q2 4 0 5" stroke="#e0262f" stroke-width="2" fill="none"/></svg>`;
 const DOG = `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M8 18q-6-6-4-12" stroke="#3a2a22" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="8" y="16" width="34" height="16" rx="8" fill="#e8b878" stroke="#3a2a22" stroke-width="2"/><path d="M12 30v10M20 31v9M32 31v9M38 30v10" stroke="#3a2a22" stroke-width="4" stroke-linecap="round"/><path d="M14 18q8 8 18 0" fill="#fff"/><rect x="36" y="4" width="20" height="18" rx="8" fill="#e8b878" stroke="#3a2a22" stroke-width="2"/><path d="M38 6q-6 6-2 14" fill="#9a5a24" stroke="#3a2a22" stroke-width="1.5"/><ellipse cx="54" cy="16" rx="4" ry="3" fill="#3a2a22"/><circle cx="46" cy="11" r="2" fill="#222"/><path d="M48 21q3 5 6 1" fill="#ff7fa3"/><rect x="36" y="19" width="12" height="3" rx="1.5" fill="#e0262f"/></svg>`;
 
@@ -522,6 +522,11 @@ function fresh() {
     leagueWk: -1, leagueTop: 0,
     hist: [], lastHist: 0,
     opt: {son: true, vib: true, mus: true, notif: true},
+    tut: 0, unl: ['up', 'opt'], newt: [], pets: 0, renamed: 0, sun: 0, skinChanges: 0,
+    exp: [], expDone: 0, treasures: {}, contest: {}, ribbons: {or: 0, argent: 0, bronze: 0}, uniq: {},
+    vil: {}, vilDone: 0, mapSeed: Math.floor(Math.random() * 1e9), mopen: [12], mach: {},
+    shopOn: true, keep: 0, nextSale: now() + 45000, sold: 0, chefXp: 0, gq: {},
+    tower: 1, towerCd: 0, riddle: {}, photos: [], wear: {hat: 'paille', suit: 'bleu'}, outfits: [], log: [], theme: 'chocolat',
     last: now(), tab: 'up', bulk: 1,
   };
 }
@@ -531,6 +536,7 @@ function merge(d) {
   for (const k in s) if (k in d && d[k] != null) s[k] = (typeof s[k] === 'object' && !Array.isArray(s[k])) ? {...s[k], ...d[k]} : d[k];
   if (d.run == null) s.run = s.total;
   if (d.opt && d.opt.mus == null) s.opt.mus = true;
+  if (d.tut == null && s.total > 1e4) s.tut = 99;
   for (const c of s.cows) {
     c.race ||= 'holstein';
     const key = c.race + '|' + c.r;
@@ -554,8 +560,8 @@ const bMult = n => 2 ** MILESTONES.filter(t => n >= t).length;
 const bCost = (x, n = 1) => Math.ceil(x.c * 1.15 ** S.b[x.id] * (1.15 ** n - 1) / 0.15);
 const aCost = x => Math.ceil(x.c * 1.15 ** S.a[x.id]);
 const dogCost = () => Math.ceil(20000 * 6 ** S.dog);
-const slots = () => S.farms.reduce((a, f, i) => a + FARMS[i].s + f.x, 0);
-const cowProd = c => RAR[c.r].p * (c.s ? SHINY_MULT : 1) * (1 + 0.25 * (c.l - 1)) * (c.e ? 2 : 1) * (c.v ? VARS[c.v].m : 1) * (c.acc === 'cloche' ? 1.5 : 1);
+const slots = () => S.farms.reduce((a, f, i) => a + FARMS[i].s + f.x, 0) + mapCount('prairie');
+const cowProd = c => RAR[c.r].p * (c.s ? SHINY_MULT : 1) * (1 + 0.25 * (c.l - 1)) * (c.e ? 2 : 1) * (c.v ? VARS[c.v].m : 1) * (c.acc === 'cloche' ? 1.5 : 1) * (1 + 0.2 * (c.t?.f || 0)) * friendMult(c) * (c.u ? 3 : 1);
 function nightF(c) {
   if (c.race !== 'lunaire') return 1;
   const t = timeOfDay();
@@ -567,7 +573,7 @@ const powVal = c => RACE[c.race].v * (c.r + 1) * (c.s ? 2 : 1) * (c.v === 'arc' 
 let activeCache = null, powCache = null;
 function active() {
   if (!activeCache) {
-    const sorted = [...S.cows].sort((a, b) => cowOut(b) - cowOut(a));
+    const sorted = S.cows.filter(c => !(c.away > now())).sort((a, b) => cowOut(b) - cowOut(a));
     activeCache = new Set(sorted.slice(0, slots()).map(c => c.id));
   }
   return activeCache;
@@ -584,6 +590,8 @@ function pows() {
       if (c.e) p[R.pow2] += (c.r + 1) * (c.s ? 2 : 1);
       if (c.acc === 'chapeau') p.prod += 2;
       if (c.acc === 'lunettes') p.crit += 1;
+      p.shiny += 0.2 * (c.t?.c || 0);
+      p.lait += 0.05 * (c.t?.g || 0);
       if (c.acc === 'noeud') p.tap += 3;
     }
   }
@@ -621,7 +629,7 @@ const skin = id => S.skin === id;
 const cowMult = () => (1 + 0.25 * S.up.lait) * 1.25 ** S.farms.length;
 const achMult = () => 1 + 0.03 * S.ach.length;
 const starMult = () => 1 + 0.05 * S.stars;
-const globalMult = () => achMult() * starMult() * dexMult() * (1 + pows().prod / 100) * (weather() === 'neige' ? 1.1 : 1) * (S.deco.fontaine ? 1.05 : 1) * (skin('donut') ? 1.05 : 1);
+const globalMult = () => achMult() * starMult() * dexMult() * (1 + pows().prod / 100) * (weather() === 'neige' ? 1.1 : 1) * (S.deco.fontaine ? 1.05 : 1) * (skin('donut') ? 1.05 : 1) * (1 + 0.05 * S.vilDone) * (1 + 0.01 * mapCount('foret'));
 function bldCps() {
   if (chal('vaches')) return 0;
   let t = 0;
@@ -663,7 +671,7 @@ function ingRates() {
   const m = ingMult(), p = pows();
   return {
     ble:   (0.1 + 0.03 * S.b.moulin + 0.05 * S.farms.length + 0.01 * S.up.ble) * (weather() === 'pluie' ? 3 : 1) * m,
-    lait:  (p.lait + 0.06 * S.a.chevre) * (1 + 0.1 * S.up.lait) * m,
+    lait:  (p.lait + 0.06 * S.a.chevre) * (1 + 0.1 * S.up.lait) * (S.mach.trayeuse ? 2 : 1) * (1 + 0.05 * mapCount('riviere')) * m,
     choco: (0.08 + 0.02 * S.b.choco + p.choco) * m,
     oeuf:  0.05 * S.a.poule * m,
     miel:  0.03 * S.a.ruche * m,
@@ -673,7 +681,7 @@ function ingRates() {
 const starsGain = () => Math.floor(Math.cbrt(S.run / 1e9));
 const goldInterval = () => (60000 + Math.random() * 90000) * 0.9 ** S.up.or / (1 + pows().gold / 100) / (weather() === 'arc' ? 2 : 1) / (S.deco.guirlandes ? 1.1 : 1) / (skin('macaron') ? 1.1 : 1);
 const mgReward = () => Math.max(baseCps() * 20, clickVal() * 30, 50);
-const plotCount = () => 3 + Math.min(S.farms.length, 4) + (S.deco.arbre ? 1 : 0);
+const plotCount = () => 3 + Math.min(S.farms.length, 4) + (S.deco.arbre ? 1 : 0) + Math.min(3, mapCount('verger'));
 const plantCost = () => Math.ceil(Math.max(20, baseCps() * 15));
 
 function gain(v) {
@@ -793,7 +801,7 @@ function rollRace() {
   const ev = currentEvent();
   if (S.banner === 'event' && ev && Math.random() < 0.4) return EVENT_RACES[ev].id;
   if (S.banner === 'week' && Math.random() < 0.4) return featured().id;
-  return pickW(RACES).id;
+  return pickW(RACES, r => r.w * (season().race === r.id ? 2 : 1)).id;
 }
 function makeCow(r, shiny, race, variant) {
   const s = shiny ?? Math.random() < shinyChance();
@@ -807,6 +815,7 @@ function makeCow(r, shiny, race, variant) {
   if (s) { S.shinies++; if (weather() === 'orage') S.storm++; }
   const key = c.race + '|' + r;
   S.dex[key] = Math.max(S.dex[key] || 0, s ? 2 : 1);
+  if (r >= 4 || v) setTimeout(() => log(`${c.n} (${RAR[r].n}${c.v ? ', ' + VARS[c.v].n.toLowerCase() : ''}) a rejoint le troupeau`));
   dexCache = null;
   dirtyCows();
   return c;
@@ -842,7 +851,7 @@ function reveal(got, extra = '') {
   }, got.length > 1 ? 900 : 650);
 }
 function fuse(r) {
-  const pool = S.cows.filter(c => c.r === r && !c.fav).sort((a, b) => (a.s - b.s) || (!!a.v - !!b.v) || (!!a.e - !!b.e) || (a.l - b.l));
+  const pool = S.cows.filter(c => c.r === r && !c.fav && !(c.away > now()) && !c.u).sort((a, b) => (a.s - b.s) || (!!a.v - !!b.v) || (!!a.e - !!b.e) || (a.l - b.l));
   if (pool.length < 3 || r >= RAR.length - 1) return;
   const used = pool.slice(0, 3);
   const ids = new Set(used.map(c => c.id));
@@ -907,6 +916,7 @@ function applyScene() {
   $('hud').innerHTML = (ev ? `<span class="chip ev">${EVENTS[ev].n}</span>` : '') +
     `<span class="chip w">${TOD[tod]} · ${WEATHER[S.w.t].n}${S.w.t !== 'soleil' ? ' · ' + WEATHER[S.w.t].d : ''}</span>` +
     (S.cows.length ? `<span class="chip w">Troupeau ${m.m}${m.crowded ? ', serré' : ''}</span>` : '') +
+    `<span class="chip w">${season().n}</span>` +
     (chal(S.chal.id) ? `<span class="chip ev">Défi : ${weekChal().n}</span>` : '');
   const D = [['fontaine', 6, 4, 46], ['epouvantail', 84, 10, 40], ['arbre', 2, 14, 70], ['moulinet', 74, 22, 50], ['foin', 30, 2, 44]];
   $('decor').innerHTML = D.filter(([k]) => S.deco[k]).map(([k, x, y, w]) => `<div class="deco" style="left:${x}%;bottom:${y}%;width:${w}px">${ICON[k === 'foin' ? 'foin' : k]}</div>`).join('') +
@@ -917,7 +927,7 @@ function applyScene() {
 // ================================================================
 //  Prestige
 // ================================================================
-const RESET = ['crumbs', 'run', 'up', 'b', 'a', 'farms', 'ing', 'buff', 'pr', 'sb', 'cd', 'deco', 'dog', 'pot', 'stock', 'orders', 'nur'];
+const RESET = ['crumbs', 'run', 'up', 'b', 'a', 'farms', 'ing', 'buff', 'pr', 'sb', 'cd', 'deco', 'dog', 'pot', 'stock', 'orders', 'nur', 'exp', 'mach', 'gq'];
 function prestige() {
   const g = starsGain();
   if (g < 1) return;
@@ -1052,9 +1062,9 @@ const VIEWS = {
     const rt = ingRates(), cap = ingCap();
     const opts = ING.map(i => `<option value="${i.id}">${i.n}</option>`).join('');
     return `<h2>Cuisine</h2><p class="sub">Les ingrédients poussent tout seuls (fermes, moulins, vaches, chèvres, chocolateries, poules, ruches) ou au potager (fraises, vanille). Réserve maximum : ${cap}. « Manger » donne l'effet tout de suite, « Vitrine » met le plat de côté pour les commandes.</p>
-      <div class="ings">${ING.map(i => `<div class="ing"><i style="background:${i.col}"></i><b>${i.n}</b><span data-ingv="${i.id}">${Math.floor(S.ing[i.id])}</span><small>${rt[i.id] ? '+' + dec(rt[i.id]) + '/s' : 'potager'}</small></div>`).join('')}</div>` +
-      knownRecipes().map(r => row(ICON[RICON[r.id]], `${r.n}${S.stock[r.id] ? `<small>vitrine : ${S.stock[r.id]}</small>` : ''}${r.secret ? '<small>secrète</small>' : ''}`, `${r.d}<br><span class="cost">${ingList(r.cost)}</span>`,
-        `<div class="two"><button class="buy" data-act="cook" data-id="${r.id}" data-ing='${JSON.stringify(r.cost)}'>Manger</button><button class="buy ghost" data-act="stock" data-id="${r.id}" data-ing='${JSON.stringify(r.cost)}'>Vitrine</button></div>`)).join('') +
+      <div class="ings">${ING.map(i => `<div class="ing"><i style="background:${i.col}"></i><b>${i.n}</b><span data-ingv="${i.id}">${Math.floor(S.ing[i.id])}</span><small>${rt[i.id] ? '+' + dec(rt[i.id]) + '/s' : 'potager'}${S.gq[i.id] >= 1 ? ` · ${Math.floor(S.gq[i.id])} or` : ''}</small></div>`).join('')}</div>` +
+      knownRecipes().map(r => row(ICON[RICON[r.id]], `${r.n}${S.stock[r.id] ? `<small>vitrine : ${S.stock[r.id]}</small>` : ''}${r.secret ? '<small>secrète</small>' : ''}`, `${r.d}<br><span class="cost">${ingList(rc(r))}</span>`,
+        `<div class="two"><button class="buy" data-act="cook" data-id="${r.id}" data-ing='${JSON.stringify(rc(r))}'>Manger</button><button class="buy ghost" data-act="stock" data-id="${r.id}" data-ing='${JSON.stringify(rc(r))}'>Vitrine</button></div>`)).join('') +
       `<h2>Atelier d'expériences</h2><p class="sub">Mélange 3 ingrédients différents (10 de chaque). Tu découvriras peut-être une recette secrète !</p>
       <div class="lab"><select id="mix1" aria-label="Ingrédient 1">${opts}</select><select id="mix2" aria-label="Ingrédient 2">${opts}</select><select id="mix3" aria-label="Ingrédient 3">${opts}</select><button class="buy pink" data-act="mix">Essayer</button></div>
       <h2>Livre de recettes secrètes</h2><div class="book">${SECRETS.map(s => S.secret[s.id]
@@ -1207,7 +1217,7 @@ const VIEWS = {
         return `<button class="skin ${S.skin === k.id ? 'on' : ''} ${ok ? '' : 'lockd'}" data-act="skin" data-id="${k.id}" ${ok ? '' : 'disabled'}>${SKIN_SVG[k.id]}<b>${k.n}</b><small>${ok ? k.d : k.need + ' succès'}</small></button>`;
       }).join('')}</div>
       <h2>Succès</h2><p class="sub">${S.ach.length} / ${ACH.length} · chaque succès donne +3 % à toute la production.</p>
-      <div class="achs">${ACH.map(([n, d], i) => `<div class="ach ${S.ach.includes(i) ? 'got' : ''}"><b>${S.ach.includes(i) ? n : '???'}</b>${d}</div>`).join('')}</div>`;
+      <div class="achs">${ACH.map(([n, d], i) => `<div class="ach ${S.ach.includes(i) ? 'got' : ''}"><b>${S.ach.includes(i) ? n : '???'}</b>${ACH[i][3] && !S.ach.includes(i) ? 'Succès secret' : d}</div>`).join('')}</div>`;
   },
   stats() {
     const H = S.hist, st = [
@@ -1250,24 +1260,34 @@ function tabDot(id) {
   if (id === 'order') return S.orders.some(canDeliver);
   if (id === 'herd') return !!(S.nur && now() >= S.nur.until);
   if (id === 'league') return S.leagueWk !== week() && S.cows.length > 0;
-  return false;
+  return tabDot4(id);
 }
 function renderTabs() {
+  const cur = secOf(S.tab);
+  $('sections').innerHTML = SECTIONS.map(([id, n, tabs]) => {
+    const vis = tabs.filter(t => S.unl.includes(t));
+    if (!vis.length) return '';
+    const dot = vis.some(t => S.newt.includes(t) || tabDot(t));
+    return `<button data-sec="${id}" class="${cur === id ? 'on' : ''}">${n}${dot ? '<span class="dot"></span>' : ''}</button>`;
+  }).join('');
   const tx = $('tabs').scrollLeft;
-  $('tabs').innerHTML = TABS.map(([id, n]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}">${n}${tabDot(id) ? '<span class="dot"></span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = SECTIONS.find(x => x[0] === cur)[2].filter(t => S.unl.includes(t)).map(id =>
+    `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}">${TAB_N[id]}${S.newt.includes(id) ? '<span class="new">Nouveau</span>' : tabDot(id) ? '<span class="dot"></span>' : ''}</button>`).join('');
   $('tabs').scrollLeft = tx;
 }
 function render() {
   const sc = $('side').scrollTop, wy = window.scrollY;
   const sel = [...$('panel').querySelectorAll('select')].map(s => [s.id, s.value]);
+  if (!S.unl.includes(S.tab) || !VIEWS[S.tab]) S.tab = 'up';
   $('panel').innerHTML = VIEWS[S.tab]();
+  renderTut();
   for (const [id, v] of sel) if ($(id) && [...$(id).options].some(o => o.value === v)) $(id).value = v;
   renderTabs();
   refresh();
   $('side').scrollTop = sc;
   window.scrollTo(0, wy);
 }
-const potSpeed = () => (weather() === 'pluie' ? 2 : 1) * (S.deco.epouvantail ? 1.25 : 1);
+const potSpeed = () => (weather() === 'pluie' ? 2 : 1) * (S.deco.epouvantail ? 1.25 : 1) * (season().id === 'printemps' ? 1.25 : 1);
 function refresh() {
   const P = $('panel');
   for (const b of P.querySelectorAll('[data-cost]')) b.classList.toggle('off', S.crumbs < +b.dataset.cost);
@@ -1320,13 +1340,14 @@ function openCow(id) {
   const accs = Object.entries(S.inv).filter(([, n]) => n);
   openModal(`<div class="cowsheet ${cowCls(c)}" style="--rc:${RAR[c.r].col}">${cowSVG(c.r, c.race, c)}</div>
     <h2>${cowTitle(c)}</h2>
-    <p><span class="rl" style="--rc:${RAR[c.r].col}">${RAR[c.r].n}${c.s ? ' shiny' : ''}</span> · ${raceName(c)} · niv. ${c.l} · ${active().has(c.id) ? 'au pré' : 'attend une place'}</p>
+    <p><span class="rl" style="--rc:${RAR[c.r].col}">${RAR[c.r].n}${c.s ? ' shiny' : ''}</span> · ${raceName(c)} · niv. ${c.l} · ${c.away > now() ? 'en expédition' : active().has(c.id) ? 'au pré' : 'attend une place'}</p>
     <p class="sub">${fmt(cowOut(c) * cowMult() * globalMult())} miettes/s · Pouvoir : ${R.d}${c.e ? `<br>2e pouvoir (évoluée) : +${c.r + 1} % ${POW2[R.pow2]}` : ''}${c.acc ? `<br>Accessoire : ${ACC[c.acc].n} (${ACC[c.acc].d})` : ''}</p>
     <div class="sheetb">
       ${c.l < MAX_LVL ? buyBtn('feed', c.id, feedCost(c), 'Nourrir · ' + fmt(feedCost(c))) : maxBtn}
       ${c.e ? '' : canEvo ? buyBtn('evolve', c.id, evoCost(c), `Évoluer en ${R.evo} · ${fmt(evoCost(c))}`) : `<button class="buy" disabled>Évolution au niv. ${EVO_LVL}</button>`}
       <button class="buy ghost" data-act="fav" data-id="${c.id}">${c.fav ? 'Retirer des favorites' : '★ Favorite'}</button>
     </div>
+    ${cowExtra(c)}
     <div class="lab"><input id="cname" maxlength="16" value="${esc(c.n)}" aria-label="Nom de la vache"><button class="buy ghost" data-act="rename" data-id="${c.id}">Renommer</button></div>
     <p class="sub">Accessoire : ${accs.length || c.acc ? '' : 'aucun en réserve (quêtes, gacha, boss, calendrier).'}</p>
     <div class="sheetb">${accs.map(([k, n]) => `<button class="buy ghost" data-act="equip" data-id="${c.id}:${k}">${ACC[k].n} (${n})</button>`).join('')}${c.acc ? `<button class="buy ghost" data-act="equip" data-id="${c.id}:">Retirer</button>` : ''}</div>
@@ -1409,16 +1430,17 @@ function spawnGolden() {
   }, 3500);
 }
 
-function spawnBoss() {
-  S.nextBoss = now() + rnd(8, 14) * 60000;
+function spawnBoss(T) {
+  if (!T) S.nextBoss = now() + rnd(8, 14) * 60000;
   if ($('boss')) return;
-  let hp = 200;
+  const HP = T ? T.hp : 200;
+  let hp = HP;
   const until = now() + 30000;
   const el = document.createElement('div');
   el.id = 'boss';
-  el.innerHTML = `<button class="bossc" aria-label="Cookie rassis géant">${BOSS_SVG}</button><div class="hp"><i></i></div><p class="bt">Tapote-le ! 30 s</p>`;
+  el.innerHTML = `<button class="bossc" aria-label="${T ? esc(T.name) : 'Cookie rassis géant'}">${T ? T.svg : BOSS_SVG}</button><div class="hp"><i></i></div><p class="bt">Tapote-le ! 30 s</p>`;
   $('stage').append(el);
-  notify('Un cookie rassis géant attaque le pré !');
+  notify(T ? T.name + ' entre dans le pré !' : 'Un cookie rassis géant attaque le pré !');
   buzz([80, 60, 80]);
   const bar = el.querySelector('.hp i'), txt = el.querySelector('.bt');
   el.querySelector('button').addEventListener('pointerdown', e => {
@@ -1427,11 +1449,12 @@ function spawnBoss() {
     hp -= crit ? 3 : 1;
     SFX.hit(); buzz(10);
     burst(e.clientX, e.clientY, 0, crit, crit ? '-3' : '-1');
-    bar.style.width = Math.max(0, hp / 200 * 100) + '%';
+    bar.style.width = Math.max(0, hp / HP * 100) + '%';
     el.classList.remove('shk'); void el.offsetWidth; el.classList.add('shk');
     if (hp <= 0) {
       clearInterval(timer);
       el.remove();
+      if (T) { T.win(); return; }
       const v = baseCps() * 1800 + clickVal() * 200;
       gain(v); S.tickets++; S.bosses++;
       const k = giveAcc(true);
@@ -1443,7 +1466,7 @@ function spawnBoss() {
     const left = until - now();
     if (!el.isConnected) return clearInterval(timer);
     txt.textContent = `Encore ${Math.max(0, hp)} coups · ${secs(left)} s`;
-    if (left <= 0) { clearInterval(timer); el.remove(); toast('Le cookie rassis s\'est enfui…'); }
+    if (left <= 0) { clearInterval(timer); el.remove(); toast(T ? T.name + ' a gagné cette fois… Réessaie plus tard !' : 'Le cookie rassis s\'est enfui…'); }
   }, 200);
 }
 
@@ -1482,6 +1505,7 @@ function endGame(units, title, line) {
   gain(v);
   S.played++;
   qp('game');
+  log(`Mini-jeu : ${title.replace(/ ?[!…]+$/, '')} (${line.replace(/<[^>]+>/g, '')})`);
   modalLock = false;
   openModal(`<h2>${title}</h2><p>${line}</p><p class="prize">+${fmt(v)}</p><button class="buy" data-act="close">Miam !</button>`);
   SFX.gold();
@@ -1638,14 +1662,14 @@ const PLAY = {traite: playTraite, pluie: playPluie, course: playCourse, memory: 
 // ================================================================
 //  Recettes
 // ================================================================
-function eat(id) {
-  const t = now();
+function eat(id, m = 1) {
+  const t = now(), more = m >= 1.5 ? 2 : 1;
   ({
-    lait: () => S.buff.p2 = t + 60000, triple: () => S.buff.t5 = t + 60000, crepe: () => S.buff.p3 = t + 45000,
-    epice: () => S.tickets++, gateau: () => spawnGolden(), tarte: () => S.sb += 10,
-    tfraise: () => S.buff.p4 = t + 30000, creme: () => S.buff.c = t + 20000,
-    milkshake: () => S.buff.p5 = t + 30000, barre: () => { S.hay = t; S.tickets++; applyScene(); },
-    fondant: () => S.buff.t20 = t + 15000, brioche: () => { spawnGolden(); spawnGolden(); }, brulee: () => giveAcc(),
+    lait: () => S.buff.p2 = t + 60000 * m, triple: () => S.buff.t5 = t + 60000 * m, crepe: () => S.buff.p3 = t + 45000 * m,
+    epice: () => S.tickets += more, gateau: () => spawnGolden(), tarte: () => S.sb += Math.round(10 * m),
+    tfraise: () => S.buff.p4 = t + 30000 * m, creme: () => S.buff.c = t + 20000 * m,
+    milkshake: () => S.buff.p5 = t + 30000 * m, barre: () => { S.hay = t; S.tickets += more; applyScene(); },
+    fondant: () => S.buff.t20 = t + 15000 * m, brioche: () => { spawnGolden(); spawnGolden(); }, brulee: () => { for (let i = 0; i < more; i++) giveAcc(); },
   })[id]?.();
 }
 function useIng(cost) {
@@ -1766,15 +1790,17 @@ const ACTS = {
   import() {
     try {
       S = merge(JSON.parse(decodeURIComponent(escape(atob($('savecode').value.trim())))));
-      dirtyCows(); dexCache = null; $('cookie').innerHTML = SKIN_SVG[S.skin] || SKIN_SVG.classique; renderHerd(); applyScene(); save(); toast('Partie chargée !');
+      dirtyCows(); dexCache = null; $('cookie').innerHTML = SKIN_SVG[S.skin] || SKIN_SVG.classique; renderHerd(); applyScene(); checkUnlocks(true); applyTheme(); renderFarmer(); initWatch(); save(); toast('Partie chargée !');
     } catch { toast('Code invalide'); return true; }
   },
-  reset() { const o = S.opt; S = fresh(); S.opt = o; checkLogin(); dirtyCows(); dexCache = null; $('cookie').innerHTML = SKIN_SVG.classique; newWeather(true); renderHerd(); save(); toast('Nouvelle partie'); },
+  reset() { const o = S.opt; S = fresh(); S.opt = o; checkLogin(); dirtyCows(); dexCache = null; $('cookie').innerHTML = SKIN_SVG.classique; newWeather(true); renderHerd(); applyTheme(); renderFarmer(); initWatch(); S.tab = 'up'; save(); toast('Nouvelle partie'); },
 };
 
 document.addEventListener('click', e => {
+  const sb = e.target.closest('[data-sec]');
+  if (sb) { const sec = SECTIONS.find(x => x[0] === sb.dataset.sec); S.tab = S.secTab?.[sec[0]] && S.unl.includes(S.secTab[sec[0]]) ? S.secTab[sec[0]] : sec[2].find(x => S.unl.includes(x)); $('side').scrollTop = 0; render(); checkTut(); return; }
   const t = e.target.closest('[data-tab]');
-  if (t) { S.tab = t.dataset.tab; $('side').scrollTop = 0; render(); return; }
+  if (t) { S.tab = t.dataset.tab; (S.secTab ||= {})[secOf(S.tab)] = S.tab; S.newt = S.newt.filter(x => x !== S.tab); $('side').scrollTop = 0; render(); checkTut(); return; }
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   if (b.dataset.confirm && b.dataset.armed !== '1') {
@@ -1801,6 +1827,846 @@ cookie.addEventListener('click', e => {
 cookie.addEventListener('contextmenu', e => e.preventDefault());
 
 // ================================================================
+//  v4 — menus, tutoriel, vaches, ferme, boulangerie, jeux, profil
+// ================================================================
+const SECTIONS = [
+  ['boul',   'Boulangerie', ['up', 'bld', 'cook', 'order', 'market']],
+  ['ferme',  'Ferme',       ['farm', 'pot', 'map', 'village']],
+  ['vaches', 'Vaches',      ['gacha', 'herd', 'dex', 'expe', 'contest']],
+  ['jeux',   'Jeux',        ['games', 'quest', 'league']],
+  ['profil', 'Profil',      ['ach', 'farmer', 'album', 'journal', 'stats', 'star', 'opt']],
+];
+const TAB_N = {up:'Améliorations', bld:'Bâtiments', cook:'Cuisine', order:'Commandes', market:'Marché', farm:'Fermes', pot:'Potager', map:'Carte', village:'Village', gacha:'Gacha', herd:'Étable', dex:'Vachedex', expe:'Expéditions', contest:'Concours', games:'Mini-jeux', quest:'Quêtes', league:'Ligue', ach:'Succès', farmer:'Fermier', album:'Album', journal:'Journal', stats:'Stats', star:'Prestige', opt:'Options'};
+const secOf = tab => (SECTIONS.find(x => x[2].includes(tab)) || SECTIONS[0])[0];
+const UNLOCK = {
+  up: () => true, opt: () => true,
+  bld: () => S.clicks >= 5 || S.total >= 15,
+  farm: () => S.total >= 100,
+  gacha: () => S.farms.length >= 1, pot: () => S.farms.length >= 1, cook: () => S.farms.length >= 1,
+  herd: () => S.cows.length > 0, dex: () => S.cows.length > 0,
+  order: () => S.baked >= 1, market: () => S.farms.length >= 2, map: () => S.farms.length >= 2,
+  quest: () => S.total >= 500, stats: () => S.total >= 1000, ach: () => S.ach.length >= 1,
+  games: () => S.total >= 2000, village: () => S.farms.length >= 1 && S.total >= 3000,
+  farmer: () => S.total >= 5000, album: () => S.total >= 5000, journal: () => S.log.length >= 1,
+  expe: () => S.cows.length >= 3, contest: () => S.cows.length >= 1 && S.total >= 2e4,
+  league: () => S.cows.length > 0 && S.total >= 1e4, star: () => S.total >= 1e8,
+};
+function checkUnlocks(silent) {
+  for (const t in UNLOCK) if (!S.unl.includes(t) && UNLOCK[t]()) {
+    S.unl.push(t);
+    if (!silent) { S.newt.push(t); notify('Nouveau : ' + TAB_N[t] + ' (' + SECTIONS.find(x => x[2].includes(t))[1] + ')'); renderTabs(); }
+  }
+}
+
+// ---------- Journal ----------
+function log(m) { S.log.unshift({t: now(), m}); if (S.log.length > 80) S.log.pop(); }
+const WATCH = [
+  [() => S.bosses, 'Le cookie rassis géant a été vaincu !'],
+  [() => S.calves, 'Un veau est né à la nurserie'],
+  [() => S.prest, 'Renaissance : la ferme repart avec de nouvelles étoiles de sucre'],
+  [() => S.delivered, 'Une commande a été livrée'],
+  [() => S.evo, 'Une vache a évolué'],
+  [() => S.trophies.length, 'Défi de la semaine réussi !'],
+  [() => Object.keys(S.secret).length, 'Une recette secrète a été découverte'],
+  [() => S.farms.length, 'Une nouvelle ferme a été achetée'],
+];
+let watchV = [];
+function initWatch() { watchV = WATCH.map(([f]) => f()); }
+function checkWatch() { WATCH.forEach(([f, m], i) => { const v = f(); if (v > watchV[i]) log(m); watchV[i] = v; }); }
+
+// ---------- Tutoriel ----------
+const TUT = [
+  {t:'Bienvenue à la ferme MIAM ! Tapote le gros cookie pour gagner des miettes.', ok:() => S.clicks >= 10},
+  {t:'Bravo ! Dans « Améliorations », achète du Meilleur blé : chaque tapotement rapportera plus.', ok:() => S.up.ble >= 1, tab:'up'},
+  {t:'Les bâtiments cuisent des cookies tout seuls. Achète un Four à bois dans « Bâtiments ».', ok:() => S.b.four >= 1, tab:'bld'},
+  {t:'Achète ta Petite ferme dans « Fermes » (section Ferme) : elle accueillera tes vaches.', ok:() => S.farms.length >= 1, tab:'farm'},
+  {t:'Va au « Gacha » (section Vaches) et invoque ta première vache !', ok:() => S.pulls >= 1, tab:'gacha'},
+  {t:'Ta vache broute déjà dans le pré ! Ouvre l\'« Étable » pour la voir.', ok:() => S.tab === 'herd', tab:'herd'},
+  {t:'Tu sais tout ! De nouveaux onglets apparaîtront au fil du jeu avec une étiquette « Nouveau ». Amuse-toi bien !', end:true},
+];
+function renderTut() {
+  const el = $('tut');
+  if (S.tut >= TUT.length) { el.hidden = true; return; }
+  const T = TUT[S.tut];
+  el.hidden = false;
+  const go = T.tab && S.tab !== T.tab && S.unl.includes(T.tab) ? `<button class="buy" data-act="goto" data-id="${T.tab}">Y aller</button>` : '';
+  el.innerHTML = `<div class="guide">${cowSVG(2, 'jersiaise', {acc:'chapeau'})}</div><div class="tt"><b>Margot, la vache-guide</b><p>${T.t}</p></div>
+    <div class="tb">${T.end ? '<button class="buy pink" data-act="tutnext">Merci !</button>' : go}<button class="buy ghost" data-act="tutskip">${T.end ? 'Fermer' : 'Passer'}</button></div>`;
+}
+function checkTut() { if (S.tut < TUT.length && TUT[S.tut].ok?.()) { S.tut++; SFX.good(); renderTut(); } }
+
+// ---------- Meilleur achat ----------
+function bestBuy() {
+  const score = () => baseCpsNoMood() + clickVal() * 2;
+  const base = score();
+  let best = null;
+  const test = (cost, apply, undo, label, act) => {
+    apply(); dirtyCows();
+    const d = score() - base;
+    undo(); dirtyCows();
+    if (d > 0) { const r = cost / d; if (!best || r < best.r) best = {r, cost, label, act}; }
+  };
+  for (const u of UPG) if (S.up[u.id] < u.max) test(upCost(u), () => S.up[u.id]++, () => S.up[u.id]--, u.n, () => ACTS.up(u.id));
+  BLD.forEach((x, i) => {
+    if (i === 0 || S.b[BLD[i - 1].id] > 0 || S.b[x.id] > 0)
+      test(bCost(x, 1), () => S.b[x.id]++, () => S.b[x.id]--, x.n, () => { if (spend(bCost(x, 1))) { S.b[x.id]++; qp('bld'); } });
+  });
+  return best;
+}
+const bestBar = () => { const b = bestBuy(); return b ? `<div class="best"><span>Meilleur choix : <b>${b.label}</b> (${fmt(b.cost)})</span><button class="buy pink" data-act="best" data-cost="${b.cost}">Acheter</button></div>` : ''; };
+
+// ---------- Talents et amitié ----------
+const TALENTS = [{id:'f', n:'Force', d:'+20 % de production'}, {id:'c', n:'Chance', d:'+0,2 % de shiny'}, {id:'g', n:'Gourmande', d:'+0,05 lait/s'}];
+const talentsUsed = c => Object.values(c.t || {}).reduce((a, b) => a + b, 0);
+const friendLvl = c => Math.min(4, Math.floor((c.am || 0) / 25));
+const friendMult = c => [1, 1.05, 1.1, 1.15, 1.25][friendLvl(c)];
+const FRIEND_TXT = ['Elle te regarde avec curiosité', 'Elle aime bien tes caresses (+5 %)', 'C\'est ton amie (+10 %)', 'Elle t\'adore (+15 %)', 'Meilleure amie pour la vie (+25 %)'];
+const PHRASES = ['Meuh !', 'Encore !', 'Ça chatouille !', 'Tu sens le cookie…', 'Je t\'aime bien, toi.', 'Mmmh, du foin ?', 'Meuuuuh ♥', 'On joue ?', 'Gratte derrière l\'oreille !', 'Quelle belle journée !'];
+const petT = {};
+function cowExtra(c) {
+  const pts = Math.min(5, Math.floor(c.l / 5)) - talentsUsed(c), T = c.t || {};
+  return `<div class="friend"><button class="buy pink" data-act="pet" data-id="${c.id}">Caresser ♥</button><div><b>Amitié ${Math.floor(c.am || 0)} / 100</b><span class="qbar"><i style="width:${c.am || 0}%;background:var(--pink)"></i></span><small>${FRIEND_TXT[friendLvl(c)]}</small></div></div>
+    <p class="sub">Talents : ${pts} point${pts > 1 ? 's' : ''} à placer (1 point tous les 5 niveaux, 3 max par talent)</p>
+    <div class="talents">${TALENTS.map(t => { const ok = pts > 0 && (T[t.id] || 0) < 3; return `<button class="buy ${ok ? '' : 'off'}" data-act="talent" data-id="${c.id}:${t.id}" ${ok ? '' : 'disabled'}><b>${t.n} ${T[t.id] || 0}/3</b><br><small>${t.d}</small></button>`; }).join('')}</div>`;
+}
+
+// ---------- Expéditions ----------
+const LOCS = [
+  {id:'foret',    n:'Forêt enchantée', h:1, need:0, d:'Des baies, un peu de vanille, parfois un accessoire'},
+  {id:'montagne', n:'Montagne',        h:3, need:3, d:'Des ingrédients rares, des tickets et des trésors'},
+  {id:'lune',     n:'Lune',            h:8, need:6, d:'De gros trésors et des tickets en pagaille'},
+];
+const TREASURES = ['Coquillage', 'Pierre de lune', 'Plume dorée', 'Vieille cloche', 'Carte au trésor', 'Fossile de biscuit', 'Cristal de sucre', 'Fer à cheval'];
+function expGo(loc) {
+  const L = LOCS.find(l => l.id === loc);
+  if (S.exp.some(e => e.loc === loc) || S.farms.length < L.need) return;
+  const ids = ['ex1', 'ex2', 'ex3'].map(i => +$(i)?.value);
+  if (new Set(ids).size < 3 || ids.some(id => !S.cows.find(c => c.id === id && !(c.away > now())))) { SFX.bad(); toast('Choisis 3 vaches différentes et disponibles'); return; }
+  const until = now() + L.h * 3600000;
+  for (const id of ids) S.cows.find(c => c.id === id).away = until;
+  S.exp.push({loc, ids, until, n: false});
+  dirtyCows(); renderHerd();
+  SFX.moo(1.2);
+  log(`Départ en expédition : ${L.n}`);
+  toast(`L'équipe part vers : ${L.n} (${L.h} h)`);
+}
+function expBack(loc) {
+  const e = S.exp.find(x => x.loc === loc);
+  if (!e || now() < e.until) return;
+  const L = LOCS.find(l => l.id === loc);
+  const team = e.ids.map(id => S.cows.find(c => c.id === id)).filter(Boolean);
+  const power = team.reduce((a, c) => a + (c.r + 1) * (1 + 0.1 * c.l) * (c.s ? 1.5 : 1), 0);
+  const v = Math.max(1000, baseCps() * 600 * L.h * (1 + power / 20));
+  gain(v);
+  const fr = Math.round(4 * L.h * (1 + power / 30)), va = Math.round(2 * L.h * (1 + power / 30));
+  S.ing.fraise = Math.min(ingCap(), S.ing.fraise + fr);
+  S.ing.vanille = Math.min(ingCap(), S.ing.vanille + va);
+  const tk = L.h >= 8 ? 4 : L.h >= 3 ? 2 : (Math.random() < 0.5 ? 1 : 0);
+  S.tickets += tk;
+  const acc = Math.random() < 0.25 * L.h ? ACC[giveAcc(true)].n : '';
+  const tr = Math.random() < 0.3 * L.h ? pick(TREASURES) : '';
+  if (tr) S.treasures[tr] = (S.treasures[tr] || 0) + 1;
+  for (const c of team) c.away = 0;
+  S.exp = S.exp.filter(x => x !== e);
+  S.expDone++;
+  dirtyCows(); renderHerd();
+  log(`Retour d'expédition (${L.n}) : ${fmt(v)} miettes${tr ? ' et un trésor : ' + tr : ''}`);
+  SFX.fanfare();
+  openModal(`<h2>Retour d'expédition</h2><p>${L.n}</p><p class="prize">+${fmt(v)}</p>
+    <p>+${fr} fraises · +${va} vanille${tk ? ` · +${tk} ticket${tk > 1 ? 's' : ''}` : ''}${acc ? ' · ' + acc : ''}${tr ? `<br>Trésor trouvé : <b>${tr}</b>` : ''}</p>
+    <button class="buy" data-act="close">Super !</button>`);
+}
+
+// ---------- Concours ----------
+const RIBBONS = [['or', 'Ruban d\'or', 150, 5], ['argent', 'Ruban d\'argent', 100, 3], ['bronze', 'Ruban de bronze', 60, 1], ['', 'Participation', 0, 0]];
+const JUDGES = ['Madame Lactée', 'Professeur Pis', 'Le vieux Fernand'];
+function contestScore(c) {
+  const r = seeded('concours' + week() + '|' + c.id)();
+  return Math.round((c.r + 1) * 20 + c.l * 2 + (c.s ? 30 : 0) + (c.v ? 50 : 0) + (c.e ? 25 : 0) + (c.acc ? 10 : 0) + (c.am || 0) / 5 + talentsUsed(c) * 3 + (c.u ? 40 : 0) + r * 20);
+}
+function enterContest() {
+  if (S.contest.wk === week()) return;
+  const c = S.cows.find(x => x.id === +$('ctc')?.value);
+  if (!c) return;
+  const sc = contestScore(c), R = RIBBONS.find(x => sc >= x[2]);
+  S.contest = {wk: week(), id: c.id, name: c.n, score: sc, rib: R[0]};
+  if (R[0]) S.ribbons[R[0]]++;
+  S.tickets += R[3];
+  if (R[0] === 'or') giveAcc(true);
+  log(`Concours agricole : ${c.n} gagne « ${R[1]} » (${sc} points)`);
+  const com = sc >= 150 ? ['Magnifique !', 'Quelle allure !', 'Du jamais vu !'] : sc >= 100 ? ['Très belle bête.', 'Belle robe !', 'Pas mal du tout.'] : sc >= 60 ? ['Elle est mignonne.', 'Bonne vache.', 'Correct.'] : ['Un peu jeune encore…', 'Elle a du potentiel.', 'Revenez l\'an prochain !'];
+  R[0] ? SFX.fanfare() : SFX.good();
+  openModal(`<h2>${R[1]} !</h2><div class="cowsheet ${cowCls(c)}">${cowSVG(c.r, c.race, c)}</div><p><b>${esc(c.n)}</b> obtient <b>${sc} points</b></p>
+    <div class="judges">${JUDGES.map((j, i) => `<p><b>${j} :</b> « ${com[i]} »</p>`).join('')}</div>
+    <p>${R[3] ? `+${R[3]} ticket${R[3] > 1 ? 's' : ''}${R[0] === 'or' ? ' et un accessoire' : ''}` : 'Merci d\'avoir participé !'}</p><button class="buy" data-act="close">Hourra !</button>`);
+}
+
+// ---------- Vaches uniques ----------
+const UNIQUES = [
+  {id:'etoiles',   n:'La Vache des Étoiles', race:'licorne',   q:'Remplis 30 cases du Vachedex',      p:() => dexInfo().n, goal:30},
+  {id:'reine',     n:'La Reine du Lait',     race:'holstein',  q:'Livre 20 commandes',                p:() => S.delivered, goal:20},
+  {id:'tonnerre',  n:'Tonnerre',             race:'highland',  q:'Obtiens 3 shiny pendant un orage',  p:() => S.storm, goal:3},
+  {id:'gourmande', n:'Gourmande la Grande',  race:'jersiaise', q:'Cuisine 50 recettes',               p:() => S.baked, goal:50},
+  {id:'brume',     n:'Dame Brume',           race:'lunaire',   q:'Bats 5 fois le cookie rassis géant', p:() => S.bosses, goal:5},
+];
+function claimUnique(id) {
+  const U = UNIQUES.find(u => u.id === id);
+  if (!U || S.uniq[id] || U.p() < U.goal) return;
+  S.uniq[id] = 1;
+  const c = makeCow(5, true, U.race, null);
+  c.n = U.n; c.u = id; c.fav = true;
+  dirtyCows(); renderHerd();
+  log(`${U.n}, vache unique, a rejoint la ferme !`);
+  reveal([c], 'Une vache unique ! Il n\'en existe qu\'une seule au monde.');
+}
+
+// ---------- Saisons ----------
+const SEASONS = [
+  {id:'printemps', n:'Printemps', d:'Le potager pousse 25 % plus vite · plus de Normandes au gacha', race:'normande', plant:null},
+  {id:'ete',       n:'Été',       d:'Récoltes de fraises x2 · plus de Jersiaises au gacha',          race:'jersiaise', plant:'fraise'},
+  {id:'automne',   n:'Automne',   d:'Récoltes de blé x2 · plus d\'Abondance au gacha',                race:'abondance', plant:'ble'},
+  {id:'hiver',     n:'Hiver',     d:'Récoltes de vanille x2 · plus de Highland au gacha',             race:'highland', plant:'vanille'},
+];
+const season = () => SEASONS[((week() % 4) + 4) % 4];
+
+// ---------- Qualité des ingrédients ----------
+const goldFrac = () => 0.05 + (['soleil', 'arc'].includes(weather()) ? 0.05 : 0) + (S.deco.epouvantail ? 0.05 : 0);
+function growGold(sec, rt) {
+  const f = goldFrac();
+  for (const i of ING) S.gq[i.id] = Math.min(S.ing[i.id], (S.gq[i.id] || 0) + rt[i.id] * sec * f);
+}
+function harvestPlot(i, auto) {
+  const p = S.pot[i]; if (!p) return false;
+  const P = PLANTS.find(x => x.id === p.p);
+  if (p.g < P.t) return false;
+  const x = Math.random(), q = x < goldFrac() * 3 ? ['or', 1.5] : x < 0.45 ? ['argent', 1.25] : ['bronze', 1];
+  const y = Math.round(P.y * q[1] * (season().plant === P.id ? 2 : 1));
+  S.ing[P.id] = Math.min(ingCap(), S.ing[P.id] + y);
+  if (q[0] === 'or') S.gq[P.id] = Math.min(S.ing[P.id], (S.gq[P.id] || 0) + y);
+  S.pot[i] = null; S.harvests++; qp('harv');
+  if (!auto) { SFX.good(); toast(`+${y} ${P.n.toLowerCase()} (qualité ${q[0]})`); }
+  return P.id;
+}
+
+// ---------- Machines ----------
+const MACHINES = [
+  {id:'moissonneuse', n:'Moissonneuse',         c:5e5, d:'Récolte le potager toute seule et replante la même chose'},
+  {id:'trayeuse',     n:'Trayeuse automatique', c:5e6, d:'Lait x2 pour la cuisine'},
+  {id:'camion',       n:'Camion de livraison',  c:5e7, d:'Livre les commandes tout seul dès que la vitrine est prête'},
+];
+
+// ---------- Village ----------
+const VILLAGERS = [
+  {id:'gaston', n:'Gaston, le boulanger', col:'#ffb000', steps:[
+    {t:'Ah, une nouvelle ferme ! Je manque de bras au fournil… Cuisine 5 recettes pour me montrer ce que tu sais faire.', ok:() => S.baked >= 5, r:{tickets:1}},
+    {t:'Pas mal ! Mais il te faut de vrais fours. Reviens quand tu auras 10 fours à bois.', ok:() => S.b.four >= 10, r:{acc:1}},
+    {t:'Les clients me parlent de toi ! Livre 3 commandes et je te confie mon secret.', ok:() => S.delivered >= 3, r:{tickets:3}},
+  ], end:'Merci ! Mon secret : un peu d\'amour dans chaque fournée. (+5 % de production pour toujours)'},
+  {id:'rose', n:'Rose, la fermière voisine', col:'#ff7fa3', steps:[
+    {t:'Bonjour voisine ! Une ferme sans vaches, c\'est triste. Rassemble 3 vaches.', ok:() => S.cows.length >= 3, r:{tickets:1}},
+    {t:'Elles sont mignonnes ! Fais naître un veau à la nurserie, ça porte bonheur.', ok:() => S.calves >= 1, r:{acc:1}},
+    {t:'Un troupeau heureux donne le meilleur lait. Donne du foin pour rendre ton troupeau heureux.', ok:() => S.cows.length > 0 && mood().m === 'heureux', r:{tickets:2}},
+  ], end:'Ton troupeau est le plus beau du village ! (+5 % de production pour toujours)'},
+  {id:'hubert', n:'Hubert, le maire', col:'#3d8bff', steps:[
+    {t:'Le village doit être beau pour la fête. Pose 3 décorations dans ton pré.', ok:() => Object.values(S.deco).filter(Boolean).length >= 3, r:{tickets:2}},
+    {t:'Horreur, un cookie rassis géant menace le village ! Bats-le.', ok:() => S.bosses >= 1, r:{acc:1}},
+    {t:'Fais briller notre village : atteins la ligue d\'Or.', ok:() => leagueOf(baseCps()) >= 2, r:{tickets:5}},
+  ], end:'Je te nomme citoyenne d\'honneur ! (+5 % de production pour toujours)'},
+  {id:'lili', n:'Lili, la petite fille', col:'#45c066', steps:[
+    {t:'Coucou ! Tes vaches ont des noms ? Donne un nouveau nom à une de tes vaches (dans sa fiche).', ok:() => S.renamed >= 1, r:{tickets:1}},
+    {t:'J\'adore les câlins ! Caresse tes vaches 50 fois.', ok:() => S.pets >= 50, r:{acc:1}},
+    {t:'Tu peux prendre une photo de ton pré pour moi ? (bouton Photo en haut du pré)', ok:() => S.photos.length >= 1, r:{tickets:2}},
+  ], end:'Merci ! Je la garde dans ma chambre. (+5 % de production pour toujours)'},
+];
+const rewardTxt = r => [r.tickets && `${r.tickets} ticket${r.tickets > 1 ? 's' : ''}`, r.acc && 'un accessoire'].filter(Boolean).join(' et ');
+function vilStep(id) {
+  const V = VILLAGERS.find(v => v.id === id), k = S.vil[id] || 0, st = V.steps[k];
+  if (!st || !st.ok()) return;
+  if (st.r.tickets) S.tickets += st.r.tickets;
+  if (st.r.acc) giveAcc();
+  S.vil[id] = k + 1;
+  if (k + 1 >= V.steps.length) { S.vilDone++; SFX.fanfare(); log(`Histoire terminée avec ${V.n}`); toast(V.end); }
+  else { SFX.gold(); toast(`${V.n} : merci ! (${rewardTxt(st.r)})`); }
+}
+
+// ---------- Carte ----------
+const TILES = {
+  foret:   {n:'Forêt',   d:'+1 % de production', col:'#2f8a3a', w:5},
+  riviere: {n:'Rivière', d:'+5 % de lait',       col:'#3d8bff', w:4},
+  verger:  {n:'Verger',  d:'+1 case de potager', col:'#ff7fa3', w:3},
+  prairie: {n:'Prairie', d:'+1 place de vache',  col:'#9be07a', w:4},
+  tresor:  {n:'Trésor',  d:'Trésor trouvé !',    col:'#ffd23f', w:3},
+  rocher:  {n:'Rochers', d:'Que des cailloux',   col:'#9aa4ad', w:5},
+};
+const TILE_K = Object.keys(TILES);
+function tileType(i) {
+  const r = seeded('map' + S.mapSeed + '|' + i)() * TILE_K.reduce((a, k) => a + TILES[k].w, 0);
+  let x = r;
+  for (const k of TILE_K) { x -= TILES[k].w; if (x < 0) return k; }
+  return 'rocher';
+}
+const mapCount = type => S.mopen.filter(i => i !== 12 && tileType(i) === type).length;
+const mapCost = () => Math.ceil(2000 * 2.6 ** (S.mopen.length - 1));
+const adjOpen = i => [i - 5, i + 5, i % 5 ? i - 1 : -1, i % 5 < 4 ? i + 1 : -1].some(j => S.mopen.includes(j));
+function explore(i) {
+  if (S.mopen.includes(i) || !adjOpen(i) || !spend(mapCost())) return;
+  S.mopen.push(i);
+  const T = tileType(i);
+  if (T === 'tresor') { S.tickets += 2; giveAcc(true); toast('Trésor ! +2 tickets et un accessoire'); SFX.fanfare(); }
+  else { toast(`Nouvelle case, ${TILES[T].n} : ${TILES[T].d}`); SFX.good(); }
+  dirtyCows(); renderHerd();
+  if (S.mopen.length >= 25) log('Toute la carte de la ferme a été explorée !');
+}
+
+// ---------- Vitrine aux passants ----------
+function sellOne() {
+  const ids = Object.keys(S.stock).filter(k => S.stock[k] > S.keep);
+  if (!ids.length) return 0;
+  const k = pick(ids);
+  S.stock[k]--;
+  const v = mgReward() * 3;
+  gain(v); S.sold++;
+  return v;
+}
+function shopOffline(sec) {
+  if (!S.shopOn) return;
+  let n = Math.floor(sec / 90), tot = 0, c = 0;
+  while (n-- > 0) { const v = sellOne(); if (!v) break; tot += v * 0.5; S.crumbs -= v * 0.5; S.total -= v * 0.5; S.run -= v * 0.5; c++; }
+  if (c) setTimeout(() => toast(`Pendant ton absence, des passants ont acheté ${c} plat${c > 1 ? 's' : ''} : +${fmt(tot)}`), 1200);
+}
+
+// ---------- Chef ----------
+const OVENS = [[0, 'Four de base', 1], [3, 'Four en brique', 0.9], [6, 'Four en cuivre', 0.8], [10, 'Four doré', 0.7]];
+const chefLvl = () => Math.floor(Math.sqrt(S.chefXp / 50));
+const oven = () => OVENS.filter(o => chefLvl() >= o[0]).pop();
+const durMult = () => 1 + 0.1 * chefLvl();
+const rc = r => Object.fromEntries(Object.entries(r.cost).map(([k, v]) => [k, Math.ceil(v * oven()[2])]));
+function addXp(n) {
+  const before = chefLvl();
+  S.chefXp += n;
+  if (chefLvl() > before) { notify(`Niveau de chef ${chefLvl()} ! Effets des recettes +${chefLvl() * 10} %`); log(`Niveau de chef ${chefLvl()} atteint`); }
+}
+function cookWith(r, kind) {
+  const cost = rc(r);
+  if (!canCook(cost)) { SFX.bad(); toast('Il manque des ingrédients'); return null; }
+  const golden = Object.entries(cost).every(([k, v]) => (S.gq[k] || 0) >= v);
+  for (const [k, v] of Object.entries(cost)) { S.ing[k] -= v; if (golden) S.gq[k] -= v; S.gq[k] = Math.min(S.gq[k] || 0, S.ing[k]); }
+  S.baked++; qp('bake'); addXp(kind === 'eat' ? 10 : 5);
+  return {golden};
+}
+const chefBar = () => {
+  const l = chefLvl(), next = (l + 1) ** 2 * 50, prev = l ** 2 * 50, O = oven(), nextO = OVENS.find(o => o[0] > l);
+  return `<div class="chefb">${ICON.b_four}<div><b>Chef niveau ${l} · ${O[1]}</b><span class="qbar"><i style="width:${(S.chefXp - prev) / (next - prev) * 100}%"></i></span><small>Effets des recettes +${l * 10} %${O[2] < 1 ? ` · ingrédients -${Math.round((1 - O[2]) * 100)} %` : ''}${nextO ? ` · ${nextO[1]} au niveau ${nextO[0]}` : ''}. Avec des ingrédients de qualité or (soleil, épouvantail, potager), le plat est doré : effet x1,5.</small></div></div>`;
+};
+
+// ---------- Mini-jeux en plus ----------
+GAMES.push(
+  {id:'taupe', n:'Tape-taupe',            d:'Tape les taupes voleuses de blé en 20 s. Les dorées valent 3 points.'},
+  {id:'laby',  n:'Labyrinthe',            d:'Ramène une vache perdue jusqu\'à la ferme en moins de 45 s.'},
+  {id:'match', n:'Trois cookies alignés', d:'Échange deux cookies voisins pour en aligner 3 ou plus. 15 coups.'},
+);
+const MOLE = `<svg viewBox="0 0 40 36" aria-hidden="true"><ellipse cx="20" cy="24" rx="15" ry="14" fill="#8a5a33" stroke="#3a2a22" stroke-width="2"/><ellipse cx="20" cy="28" rx="7" ry="5" fill="#f2c79a"/><circle cx="20" cy="25" r="3" fill="#ff7fa3"/><circle cx="14" cy="18" r="2" fill="#222"/><circle cx="26" cy="18" r="2" fill="#222"/><path d="M10 28h-6M10 30l-5 2M30 28h6M30 30l5 2" stroke="#3a2a22" stroke-width="1"/></svg>`;
+function playTaupe() {
+  modalLock = true;
+  let score = 0;
+  const end = now() + 20000;
+  openModal(`<h2>Tape-taupe</h2><p id="tp-info">20 s · 0 point</p><div class="holes">${Array.from({length: 9}, (_, i) => `<button class="hole" aria-label="Trou ${i + 1}"><span class="mole">${MOLE}</span></button>`).join('')}</div>`);
+  const holes = [...document.querySelectorAll('.hole')], info = $('tp-info');
+  holes.forEach(h => h.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!h.classList.contains('up')) return;
+    score += h.classList.contains('gold') ? 3 : 1;
+    h.classList.remove('up', 'gold');
+    SFX.hit(); buzz(12);
+    info.textContent = `${secs(end - now())} s · ${score} point${score > 1 ? 's' : ''}`;
+  }));
+  const it = setInterval(() => {
+    if (!info.isConnected) return clearInterval(it);
+    const left = end - now();
+    if (left <= 0) { clearInterval(it); holes.forEach(h => h.classList.remove('up', 'gold')); setTimeout(() => endGame(score * 0.6, score >= 25 ? 'Bravo !' : 'Terminé !', `Taupes attrapées : <b>${score}</b> points`), 400); return; }
+    info.textContent = `${secs(left)} s · ${score} point${score > 1 ? 's' : ''}`;
+    const free = holes.filter(h => !h.classList.contains('up'));
+    const h = pick(free);
+    h.classList.add('up');
+    if (Math.random() < 0.12) h.classList.add('gold');
+    setTimeout(() => h.classList.remove('up', 'gold'), 700 + Math.random() * 400);
+  }, 550);
+}
+function playLaby() {
+  modalLock = true;
+  const N = 7, W = Array.from({length: N * N}, () => ({n: 1, e: 1, s: 1, w: 1})), seen = new Set([0]), st = [0];
+  while (st.length) {
+    const c = st[st.length - 1], x = c % N, y = Math.floor(c / N);
+    const nb = [[0, -1, 'n', 's'], [1, 0, 'e', 'w'], [0, 1, 's', 'n'], [-1, 0, 'w', 'e']].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < N && ny < N && !seen.has(ny * N + nx); });
+    if (!nb.length) { st.pop(); continue; }
+    const [dx, dy, a, b] = pick(nb), n = (y + dy) * N + x + dx;
+    W[c][a] = 0; W[n][b] = 0; seen.add(n); st.push(n);
+  }
+  let pos = 0, moves = 0, over = false, it = null;
+  const end = now() + 45000;
+  openModal(`<h2>Labyrinthe</h2><p id="lb-info">Ramène la vache à la ferme ! 45 s</p><div class="maze" id="maze" style="--n:${N}"></div>
+    <div class="dpad">${[['n', '▲', 'Haut'], ['w', '◀', 'Gauche'], ['s', '▼', 'Bas'], ['e', '▶', 'Droite']].map(([d, a, l]) => `<button class="buy" data-dir="${d}" aria-label="${l}">${a}</button>`).join('')}</div>`);
+  const draw = () => { $('maze').innerHTML = W.map((c, i) => `<div class="mz ${c.n ? 'bn' : ''} ${c.e ? 'be' : ''} ${c.s ? 'bs' : ''} ${c.w ? 'bw' : ''}">${i === pos ? cowSVG(2, 'holstein') : i === N * N - 1 ? ICON.farm : ''}</div>`).join(''); };
+  const finish = win => {
+    if (over) return;
+    over = true; clearInterval(it); removeEventListener('keydown', kb);
+    const left = Math.max(0, end - now());
+    setTimeout(() => endGame(win ? Math.max(2, secs(left) / 3) : 1, win ? 'Arrivée !' : 'Temps écoulé…', win ? `Vache rentrée en <b>${moves}</b> pas` : 'La vache s\'est perdue… petit lot de consolation.'), 300);
+  };
+  const move = d => {
+    if (over || !$('maze')) return;
+    if (W[pos][d]) { SFX.bad(); return; }
+    pos += {n: -N, s: N, e: 1, w: -1}[d]; moves++;
+    SFX.tap(); draw();
+    if (pos === N * N - 1) finish(true);
+  };
+  const kb = e => { const d = {ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e'}[e.key]; if (d) { e.preventDefault(); move(d); } };
+  draw();
+  addEventListener('keydown', kb);
+  document.querySelector('.dpad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-dir]'); if (b) { e.preventDefault(); move(b.dataset.dir); } });
+  it = setInterval(() => {
+    if (!$('maze')) { clearInterval(it); removeEventListener('keydown', kb); return; }
+    const left = end - now();
+    $('lb-info').textContent = `Ramène la vache à la ferme ! ${secs(left)} s`;
+    if (left <= 0) finish(false);
+  }, 250);
+}
+function playMatch() {
+  modalLock = true;
+  const N = 6, COLS = ['#d9934a', '#4a2614', '#ff4f7b', '#f3e2b0', '#9be07a'];
+  const rndT = () => Math.floor(Math.random() * COLS.length);
+  let g, sel = -1, moves = 15, score = 0, busy = false;
+  const matches = () => {
+    const m = new Set();
+    for (let r = 0; r < N; r++) for (let c = 0; c < N - 2; c++) { const i = r * N + c; if (g[i] === g[i + 1] && g[i] === g[i + 2]) m.add(i).add(i + 1).add(i + 2); }
+    for (let c = 0; c < N; c++) for (let r = 0; r < N - 2; r++) { const i = r * N + c; if (g[i] === g[i + N] && g[i] === g[i + 2 * N]) m.add(i).add(i + N).add(i + 2 * N); }
+    return m;
+  };
+  do { g = Array.from({length: N * N}, rndT); } while (matches().size);
+  openModal(`<h2>Trois cookies alignés</h2><p id="m3-info"></p><div class="m3" id="m3"></div><p class="sub">Touche un cookie, puis un voisin pour les échanger.</p><button class="buy ghost" id="m3-stop">J'arrête</button>`);
+  const draw = () => {
+    $('m3').innerHTML = g.map((t, i) => `<button class="gem ${sel === i ? 'sel' : ''}" data-gem="${i}" style="--g:${COLS[t]}" aria-label="Cookie ${t + 1}"></button>`).join('');
+    $('m3-info').textContent = `Coups : ${moves} · Score : ${score}`;
+  };
+  const collapse = () => {
+    const m = matches();
+    if (!m.size) return false;
+    score += m.size;
+    m.forEach(i => g[i] = -1);
+    for (let c = 0; c < N; c++) {
+      const col = [];
+      for (let r = N - 1; r >= 0; r--) if (g[r * N + c] >= 0) col.push(g[r * N + c]);
+      for (let r = N - 1, k = 0; r >= 0; r--, k++) g[r * N + c] = k < col.length ? col[k] : rndT();
+    }
+    return true;
+  };
+  const canMove = () => {
+    for (let i = 0; i < N * N; i++) for (const j of [i + 1, i + N]) {
+      if (j >= N * N || (j === i + 1 && j % N === 0)) continue;
+      [g[i], g[j]] = [g[j], g[i]];
+      const ok = matches().size > 0;
+      [g[i], g[j]] = [g[j], g[i]];
+      if (ok) return true;
+    }
+    return false;
+  };
+  let done = false;
+  while (!canMove()) do { g = g.map(rndT); } while (matches().size);
+  const finish = () => { if (done) return; done = true; setTimeout(() => endGame(score / 6, score >= 60 ? 'Bravo !' : 'Terminé !', `Score : <b>${score}</b> cookies`), 400); };
+  draw();
+  $('m3-stop').addEventListener('click', () => { moves = 0; finish(); });
+  $('m3').addEventListener('click', e => {
+    const b = e.target.closest('[data-gem]');
+    if (!b || busy || moves <= 0) return;
+    const i = +b.dataset.gem;
+    if (sel < 0) { sel = i; draw(); return; }
+    const a = sel; sel = -1;
+    const adj = Math.abs(a - i) === N || (Math.abs(a - i) === 1 && Math.floor(a / N) === Math.floor(i / N));
+    if (!adj) { draw(); return; }
+    [g[a], g[i]] = [g[i], g[a]];
+    if (!matches().size) { [g[a], g[i]] = [g[i], g[a]]; SFX.bad(); draw(); return; }
+    moves--; busy = true;
+    const step = () => {
+      if (collapse()) { SFX.good(); draw(); setTimeout(step, 250); }
+      else {
+        busy = false;
+        if (moves > 0 && !canMove()) { do { g = g.map(rndT); } while (matches().size || !canMove()); toast('Plus de coup possible : on mélange !'); }
+        draw();
+        if (moves <= 0) finish();
+      }
+    };
+    step();
+  });
+}
+Object.assign(PLAY, {taupe: playTaupe, laby: playLaby, match: playMatch});
+
+// ---------- Tour du boss ----------
+const TOWER = [
+  ['Cookie brûlé', ['#6a4a30', '#3a2414', '#120804'], '#000', '#fff'],
+  ['Gâteau géant', ['#ffd6e2', '#ff7fa3', '#b7325a'], '#fff', '#2a1a1a'],
+  ['Dragon de sucre', ['#b8f0a0', '#45c066', '#1f6a2a'], '#ffd23f', '#1a2a1a'],
+  ['Roi Biscuit', ['#f6d08a', '#d9a04a', '#8a5a1f'], '#e0262f', '#2a1a0a'],
+  ['Golem de guimauve', ['#ffffff', '#f0e0f0', '#b8a0c0'], '#ff7fa3', '#3a2a3a'],
+  ['Hydre de réglisse', ['#5a3a5a', '#2a1a2a', '#000000'], '#c45cff', '#fff'],
+];
+const towerName = f => TOWER[(f - 1) % TOWER.length][0] + (f > TOWER.length ? ' ' + 'I'.repeat(Math.min(5, Math.floor((f - 1) / TOWER.length) + 1)) : '');
+const towerHp = f => 120 + 20 * f;
+const towerReward = f => Math.max(5000, baseCps() * 600 * (1 + f * 0.5));
+function towerSVG(f) {
+  const [, c, chip, face] = TOWER[(f - 1) % TOWER.length];
+  return cookieSVG('tw' + ((f - 1) % TOWER.length), c[0], c[1], c[2], chip).replace('</svg>', `<g stroke="${face}" stroke-width="5" stroke-linecap="round"><path d="M62 78l22 8M138 78l-22 8"/></g><circle cx="76" cy="96" r="8" fill="${face}"/><circle cx="124" cy="96" r="8" fill="${face}"/><path d="M70 140q30-22 60 0" stroke="${face}" stroke-width="6" fill="none"/></svg>`);
+}
+function towerFight() {
+  if (S.towerCd > now() || $('boss')) return;
+  const f = S.tower;
+  S.towerCd = now() + 600000;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  spawnBoss({name: towerName(f), hp: towerHp(f), svg: towerSVG(f), win() {
+    const v = towerReward(f);
+    gain(v);
+    if (f % 3 === 0) S.tickets += 2;
+    S.tower++;
+    log(`Tour du boss : ${towerName(f)} vaincu (étage ${f})`);
+    SFX.fanfare(); buzz([60, 40, 120]);
+    openModal(`<h2>Étage ${f} réussi !</h2><div class="bigic">${towerSVG(f)}</div><p>${towerName(f)} est vaincu.</p><p class="prize">+${fmt(v)}</p>${f % 3 === 0 ? '<p>+2 tickets</p>' : ''}<button class="buy" data-act="close">En avant !</button>`);
+  }});
+}
+const towerHtml = () => {
+  const f = S.tower, left = S.towerCd - now();
+  return `<h2>Tour du boss</h2>` + row(`<div class="mini-boss">${towerSVG(f)}</div>`, `Étage ${f} : ${towerName(f)}`,
+    `${towerHp(f)} coups en 30 s (un critique compte triple). Récompense : ${fmt(towerReward(f))}${f % 3 === 0 ? ' et 2 tickets' : ''}. Repos de 10 min entre deux combats.`,
+    left > 0 ? `<button class="buy" disabled>Repos <span data-until="${S.towerCd}">${mmss(left)}</span></button>` : `<button class="buy pink" data-act="tower">Combattre</button>`);
+};
+
+// ---------- Énigme du jour ----------
+const RIDDLES = [
+  ['Combien de compartiments a l\'estomac d\'une vache ?', ['Un', 'Deux', 'Quatre'], 2],
+  ['Que mange surtout une vache ?', ['De l\'herbe', 'Des cookies', 'Du poisson'], 0],
+  ['Comment appelle-t-on le bébé de la vache ?', ['Le poulain', 'Le veau', 'L\'agneau'], 1],
+  ['Avec quoi fait-on le beurre ?', ['La crème du lait', 'Le blé', 'Le miel'], 0],
+  ['Quelle épice vient d\'une orchidée ?', ['La cannelle', 'La vanille', 'Le poivre'], 1],
+  ['D\'où vient le chocolat ?', ['Des fèves de cacao', 'Des noisettes', 'Des carottes'], 0],
+  ['Qui fabrique le miel ?', ['Les guêpes', 'Les abeilles', 'Les mouches'], 1],
+  ['Comment s\'appelle le cri de la vache ?', ['Le meuglement', 'Le hennissement', 'Le bêlement'], 0],
+  ['Combien de pattes a une poule ?', ['Deux', 'Quatre', 'Six'], 0],
+  ['Avec quelle céréale fait-on la farine des cookies ?', ['Le riz', 'Le blé', 'Le maïs'], 1],
+  ['Quel fruit rouge porte ses petites graines à l\'extérieur ?', ['La cerise', 'La fraise', 'La groseille'], 1],
+  ['Combien de temps une vache porte-t-elle son veau ?', ['Environ 3 mois', 'Environ 9 mois', 'Environ 2 ans'], 1],
+  ['Que boit un veau quand il est tout petit ?', ['Du jus de pomme', 'Le lait de sa mère', 'De l\'eau sucrée'], 1],
+  ['Quel animal donne la laine ?', ['La chèvre', 'Le mouton', 'Le cochon'], 1],
+  ['Où les abeilles fabriquent-elles le miel ?', ['Dans la ruche', 'Dans le terrier', 'Dans le nid d\'oiseau'], 0],
+];
+const todayRiddle = () => Math.floor(seeded('enigme' + today())() * RIDDLES.length);
+function riddleHtml() {
+  const R = RIDDLES[todayRiddle()], st = S.riddle.day === today() ? S.riddle.a : -1;
+  return `<h2>Énigme du jour</h2><div class="riddle"><b>${R[0]}</b><div class="sheetb">${R[1].map((o, i) => `<button class="buy ${st < 0 ? 'ghost' : i === R[2] ? 'pink' : 'off'}" data-act="riddle" data-id="${i}" ${st >= 0 ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+    ${st < 0 ? '<p class="sub">Une seule réponse par jour. Bonne réponse : 1 ticket.</p>' : st === R[2] ? '<p>Bravo, bonne réponse ! +1 ticket</p>' : `<p>Raté ! La bonne réponse était : ${R[1][R[2]]}</p>`}</div>`;
+}
+
+// ---------- Succès en plus (et secrets) ----------
+ACH.push(
+  ['Explorateur',     'Revenir d\'une expédition',            () => S.expDone >= 1],
+  ['Ruban d\'or',     'Gagner un ruban d\'or au concours',    () => S.ribbons.or >= 1],
+  ['Cartographe',     'Explorer toute la carte',              () => S.mopen.length >= 25],
+  ['Ami du village',  'Finir l\'histoire d\'un villageois',   () => S.vilDone >= 1],
+  ['Chef étoilé',     'Atteindre le niveau de chef 5',        () => chefLvl() >= 5],
+  ['Photographe',     'Prendre 5 photos',                     () => S.photos.length >= 5],
+  ['Grimpeur',        'Atteindre l\'étage 10 de la tour',     () => S.tower >= 10],
+  ['Légende vivante', 'Obtenir une vache unique',             () => Object.keys(S.uniq).length >= 1],
+  ['Soleil brûlant',  'Tapoter 100 fois le soleil',           () => S.sun >= 100, true],
+  ['Meuh meuh',       'Appeler une vache « Meuh »',           () => S.cows.some(c => c.n.toLowerCase() === 'meuh'), true],
+  ['Oiseau de nuit',  'Jouer entre minuit et 4 h du matin',   () => new Date().getHours() < 4 && S.clicks > 0, true],
+  ['Vache sacrée',    'Atteindre 100 d\'amitié avec une vache', () => S.cows.some(c => (c.am || 0) >= 100), true],
+  ['Indécis',         'Changer 10 fois de cookie',            () => S.skinChanges >= 10, true],
+);
+
+// ---------- Album photo ----------
+function skyOf(p) {
+  let [a, b, g] = {pre: ['#6fc7ff', '#d4f0ff', '#79c94f'], nuages: ['#ffc7e0', '#d8ecff', '#f4f7ff'], lune: ['#05060f', '#1a1d33', '#b5b9c4'], cosmos: ['#1a0638', '#5a1a7a', '#6a3aa8']}[p.scene] || ['#6fc7ff', '#d4f0ff', '#79c94f'];
+  if (p.scene === 'pre') {
+    if (p.tod === 'nuit') { a = '#0e1638'; b = '#2a3170'; g = '#2e6a3c'; }
+    else if (p.tod === 'soir') { a = '#ff8a5a'; b = '#ffd1a0'; }
+    else if (p.tod === 'matin') { a = '#ffb3c7'; b = '#fff0d4'; }
+    if (p.ev === 'noel') g = '#eef6ff';
+    if (p.w === 'pluie' || p.w === 'orage') { a = '#7d93a8'; b = '#b9c6d2'; }
+  }
+  return [a, b, g];
+}
+function miniScene(p) {
+  const [a, b, g] = skyOf(p);
+  return `<div class="mini" style="--a:${a};--b:${b};--g:${g}"><div class="mc">${SKIN_SVG[p.skin] || SKIN_SVG.classique}</div>
+    ${p.cows.map((c, i) => `<div class="mw ${cowCls(c)}" style="left:${4 + i * 15}%;bottom:${4 + (i % 2) * 12}%">${cowSVG(c.r, c.race, c)}</div>`).join('')}
+    ${p.dog ? `<div class="mdog">${DOG}</div>` : ''}${p.farmer ? `<div class="mf">${farmerSVG(p.farmer.hat, p.farmer.suit)}</div>` : ''}</div>`;
+}
+function takePhoto() {
+  const a = active();
+  const cows = S.cows.filter(c => a.has(c.id)).sort((x, y) => cowOut(y) - cowOut(x)).slice(0, 6).map(c => ({r: c.r, race: c.race, s: c.s, v: c.v, e: c.e, acc: c.acc, u: c.u}));
+  S.photos.unshift({t: now(), scene: sceneOf(), tod: timeOfDay(), w: S.w.t, ev: currentEvent(), skin: S.skin, cows, dog: !!S.dog, farmer: {...S.wear}});
+  if (S.photos.length > 24) S.photos.pop();
+  const st = $('stage');
+  st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
+  tone(1400, 0.05, 'square', S.opt.son ? 0.06 : 0.0001);
+  buzz(20);
+  log('Une photo du pré a été prise');
+  notify('Photo ajoutée à l\'album');
+  if (S.tab === 'album') render();
+}
+
+// ---------- Fermier ----------
+const HATS = [
+  {id:'paille', n:'Chapeau de paille'},
+  {id:'casquette', n:'Casquette', c:1e4},
+  {id:'beret', n:'Béret', c:1e6},
+  {id:'chef', n:'Toque de chef', cond:() => chefLvl() >= 3, cd:'Chef niveau 3'},
+  {id:'couronne', n:'Couronne', cond:() => S.ribbons.or >= 1, cd:'Un ruban d\'or au concours'},
+  {id:'bonnet', n:'Bonnet de Noël', cond:() => currentEvent() === 'noel', cd:'Pendant Noël'},
+];
+const SUITS = [
+  {id:'bleu', n:'Salopette bleue'},
+  {id:'rouge', n:'Salopette rouge', c:5e4},
+  {id:'raye', n:'Salopette rayée', c:5e6},
+  {id:'rose', n:'Salopette rose', c:5e8},
+  {id:'doree', n:'Salopette dorée', cond:() => S.trophies.length >= 1, cd:'Un trophée de défi'},
+];
+function farmerSVG(hat, suit) {
+  const SC = {bleu: '#3d6fd9', rouge: '#d6423c', raye: '#3d8bff', rose: '#ff7fa3', doree: '#ffd23f'}[suit] || '#3d6fd9';
+  const H = {
+    paille: `<ellipse cx="20" cy="10" rx="14" ry="3.5" fill="#f2cd57" stroke="#a87400" stroke-width="1"/><path d="M13 10q1-9 7-9t7 9z" fill="#f2cd57" stroke="#a87400" stroke-width="1"/><path d="M13.5 8h13" stroke="#e0262f" stroke-width="2"/>`,
+    casquette: `<path d="M11 12q0-10 9-10t9 10z" fill="#e0262f"/><path d="M27 11h9q0 3-9 2z" fill="#b01a22"/>`,
+    beret: `<ellipse cx="19" cy="8" rx="10" ry="4.5" fill="#2a2a3a"/><circle cx="19" cy="3.5" r="1.5" fill="#2a2a3a"/>`,
+    chef: `<path d="M12 11v-4q-4-1-2-5t6-1q2-3 4-3t4 3q4-3 6 1t-2 5v4z" fill="#fff" stroke="#3a2a22" stroke-width="1"/>`,
+    couronne: `<path d="M12 10l1-8 4 4 3-6 3 6 4-4 1 8z" fill="#ffd23f" stroke="#a87400" stroke-width="1"/>`,
+    bonnet: `<path d="M11 11q2-12 16-8l3 8z" fill="#e0262f"/><rect x="10" y="9.5" width="20" height="4" rx="2" fill="#fff"/><circle cx="30" cy="3" r="2.5" fill="#fff"/>`,
+  }[hat] || '';
+  return `<svg viewBox="0 -2 40 62" aria-hidden="true">
+<rect x="13" y="50" width="6" height="8" rx="2" fill="#5a3418"/><rect x="21" y="50" width="6" height="8" rx="2" fill="#5a3418"/>
+<rect x="10" y="26" width="20" height="16" rx="5" fill="#fff" stroke="#3a2a22" stroke-width="1.5"/>
+<path d="M7 29q-2 8 2 12M33 29q2 8-2 12" stroke="#f2c79a" stroke-width="4" stroke-linecap="round"/>
+<path d="M12 32h16v20h-6v-8h-4v8h-6z" fill="${SC}" stroke="#3a2a22" stroke-width="1.5"/>
+${suit === 'raye' ? '<path d="M16 34v16M20 34v9M24 34v16" stroke="#fff" stroke-width="1.5"/>' : ''}
+<path d="M14 32l-2-6M26 32l2-6" stroke="${SC}" stroke-width="3"/>
+<circle cx="20" cy="17" r="9" fill="#f2c79a" stroke="#3a2a22" stroke-width="1.5"/>
+<circle cx="17" cy="16" r="1.3" fill="#222"/><circle cx="23" cy="16" r="1.3" fill="#222"/>
+<path d="M17 20q3 3 6 0" stroke="#3a2a22" stroke-width="1.3" fill="none"/>
+<circle cx="14.5" cy="19" r="1.6" fill="#ff9ab0" opacity=".7"/><circle cx="25.5" cy="19" r="1.6" fill="#ff9ab0" opacity=".7"/>
+${H}</svg>`;
+}
+function ownedOut(kind, o) {
+  const k = kind + ':' + o.id;
+  if (S.outfits.includes(k)) return true;
+  if (!o.c && !o.cond) return true;
+  if (o.cond && o.cond()) { S.outfits.push(k); return true; }
+  return false;
+}
+function renderFarmer() { $('farmer').innerHTML = S.total >= 5000 ? farmerSVG(S.wear.hat, S.wear.suit) : ''; }
+
+// ---------- Thèmes de couleur ----------
+const THEMES = {
+  chocolat: ['Chocolat', '#3a2117', '#4d2e20', '#62402e'],
+  fraise:   ['Fraise',   '#4a1424', '#682036', '#86304a'],
+  pistache: ['Pistache', '#1c3322', '#284a30', '#376140'],
+  myrtille: ['Myrtille', '#1b1f48', '#283066', '#384385'],
+};
+function applyTheme() {
+  const T = THEMES[S.theme] || THEMES.chocolat, st = document.documentElement.style;
+  st.setProperty('--choc', T[1]); st.setProperty('--choc2', T[2]); st.setProperty('--choc3', T[3]);
+}
+
+// ---------- Icônes en plus ----------
+Object.assign(ICON, {
+  taupe: MOLE.replace('viewBox="0 0 40 36"', 'viewBox="0 -2 40 40"'),
+  laby: I(`<rect x="4" y="4" width="32" height="32" rx="3" fill="#fff3e2" stroke="#3a2a22" stroke-width="2"/><path d="M12 4v20M20 12v24M28 4v22M4 30h8M20 20h8" stroke="#3a2a22" stroke-width="3"/><circle cx="32" cy="32" r="3" fill="#45c066"/>`),
+  match: I(`${[[10, 10, '#d9934a'], [20, 10, '#d9934a'], [30, 10, '#d9934a'], [10, 22, '#ff4f7b'], [20, 22, '#9be07a'], [30, 22, '#4a2614'], [10, 33, '#f3e2b0'], [20, 33, '#ff4f7b'], [30, 33, '#9be07a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#3a2a22" stroke-width="1.2"/>`).join('')}`),
+  expmont: I(`<path d="M2 36L15 10l7 12 5-7 11 21z" fill="#8d97a3" stroke="#3a2a22" stroke-width="2" stroke-linejoin="round"/><path d="M15 10l-4 8 4-2 3 3z" fill="#fff"/>`),
+  expmoon: I(`<path d="M26 4a16 16 0 1 0 10 26 13 13 0 1 1-10-26z" fill="#ffe066" stroke="#a87400" stroke-width="2"/><circle cx="16" cy="22" r="2.5" fill="#e8c440"/><circle cx="22" cy="30" r="1.8" fill="#e8c440"/>`),
+  camera: I(`<rect x="4" y="12" width="32" height="22" rx="4" fill="#3a2a22"/><rect x="13" y="7" width="14" height="7" rx="2" fill="#3a2a22"/><circle cx="20" cy="23" r="7" fill="#9ee8ff" stroke="#fff" stroke-width="2"/>`),
+});
+const LOC_ICON = {foret: 'arbre', montagne: 'expmont', lune: 'expmoon'};
+
+// ---------- Vues ----------
+const optCows = (list, k) => list.map((c, i) => `<option value="${c.id}" ${i === k ? 'selected' : ''}>${esc(c.n)} (${RAR[c.r].n}, niv. ${c.l})</option>`).join('');
+const prependAfterIntro = (html, extra) => { const i = html.indexOf('</p>'); return i < 0 ? extra + html : html.slice(0, i + 4) + extra + html.slice(i + 4); };
+const _V = {...VIEWS};
+Object.assign(VIEWS, {
+  up: () => prependAfterIntro(_V.up(), bestBar()),
+  bld: () => prependAfterIntro(_V.bld(), bestBar()),
+  cook: () => prependAfterIntro(_V.cook(), chefBar()),
+  order: () => _V.order() + `<h2>Vitrine aux passants</h2><p class="sub">Des passants achètent tes plats en vitrine (environ 1 toutes les 45 s, et même quand tu ne joues pas, à moitié prix). ${S.sold} plat${S.sold > 1 ? 's' : ''} vendu${S.sold > 1 ? 's' : ''}.</p>
+    <div class="seg wrap"><button data-act="shop" class="${S.shopOn ? 'on' : ''}">Vente aux passants : ${S.shopOn ? 'oui' : 'non'}</button></div>
+    <p class="sub">Garder en réserve pour les commandes :</p><div class="seg">${[0, 1, 3].map(n => `<button data-act="keep" data-id="${n}" class="${S.keep === n ? 'on' : ''}">${n} de chaque</button>`).join('')}</div>`,
+  farm: () => _V.farm() + `<h2>Machines</h2><p class="sub">Elles travaillent à ta place.</p>` +
+    MACHINES.map(m => row(ICON[m.id === 'moissonneuse' ? 'ble' : m.id === 'trayeuse' ? 'lait' : 'course'], m.n, m.d, S.mach[m.id] ? doneBtn('En marche') : buyBtn('mach', m.id, m.c))).join(''),
+  games: () => _V.games() + towerHtml(),
+  quest: () => _V.quest() + riddleHtml() + `<h2>Quêtes légendaires</h2><p class="sub">Chacune donne une vache unique : il n'en existe qu'une au monde ! Mythique, shiny et x3 de production.</p>` +
+    UNIQUES.map(U => {
+      const got = S.uniq[U.id], p = Math.min(U.goal, U.p()), ok = !got && p >= U.goal;
+      return row(cowSVG(5, U.race, {e: 1}), U.n, `${U.q}<span class="qbar"><i style="width:${p / U.goal * 100}%"></i></span>${p} / ${U.goal}`,
+        got ? doneBtn('Obtenue') : `<button class="buy ${ok ? 'pink' : 'off'}" data-act="uniq" data-id="${U.id}" ${ok ? '' : 'disabled'}>Recevoir</button>`);
+    }).join(''),
+  opt: () => _V.opt().replace('<h2>Options</h2>', `<h2>Options</h2><h3>Couleurs du panneau</h3><div class="seg wrap">${Object.entries(THEMES).map(([k, T]) => `<button data-act="theme" data-id="${k}" class="${S.theme === k ? 'on' : ''}"><i class="sw" style="background:${T[2]}"></i>${T[0]}</button>`).join('')}</div>
+    <div class="seg wrap"><button data-act="tutreset">Revoir le tutoriel</button></div><h3>Sons et notifications</h3>`),
+  expe() {
+    const free = S.cows.filter(c => !(c.away > now())).sort((a, b) => cowProd(b) - cowProd(a));
+    return `<h2>Expéditions</h2><p class="sub">Envoie 3 vaches explorer. Pendant le voyage, elles ne produisent pas au pré. Plus elles sont fortes, plus elles rapportent. Une expédition à la fois par destination.</p>
+      ${free.length >= 3 ? `<div class="lab"><select id="ex1" aria-label="Vache 1">${optCows(free, 0)}</select><select id="ex2" aria-label="Vache 2">${optCows(free, 1)}</select><select id="ex3" aria-label="Vache 3">${optCows(free, 2)}</select></div>` : '<p class="sub">Il faut au moins 3 vaches disponibles.</p>'}` +
+      LOCS.map(L => {
+        const e = S.exp.find(x => x.loc === L.id);
+        let btn;
+        if (e) btn = now() >= e.until ? `<button class="buy pink" data-act="expback" data-id="${L.id}">Retour !</button>` : `<button class="buy" disabled>Retour dans <span data-until="${e.until}">${mmss(e.until - now())}</span></button>`;
+        else if (S.farms.length < L.need) btn = `<button class="buy" disabled>${L.need} fermes</button>`;
+        else btn = `<button class="buy ${free.length >= 3 ? '' : 'off'}" data-act="expgo" data-id="${L.id}" ${free.length >= 3 ? '' : 'disabled'}>Partir (${L.h} h)</button>`;
+        return row(ICON[LOC_ICON[L.id]], L.n, L.d + (e ? '<br>Équipe : ' + e.ids.map(id => esc(S.cows.find(c => c.id === id)?.n || '?')).join(', ') : ''), btn);
+      }).join('') +
+      `<h2>Trésors</h2>` + (Object.keys(S.treasures).length ? `<div class="book">${Object.entries(S.treasures).map(([k, n]) => `<div class="ach got"><b>${k}</b>× ${n}</div>`).join('')}</div>` : '<p class="sub">Aucun trésor pour l\'instant.</p>');
+  },
+  contest() {
+    const C = S.contest.wk === week() ? S.contest : null;
+    const list = [...S.cows].sort((a, b) => (b.r - a.r) || (b.l - a.l));
+    return `<h2>Concours agricole</h2><p class="sub">Une fois par semaine, présente ta plus belle vache au jury. Il note la rareté, le niveau, le shiny, l'évolution, les accessoires, les talents, l'amitié… et un peu son humeur du jour ! Ruban d'or : 5 tickets et un accessoire · argent : 3 · bronze : 1.</p>
+      <div class="stats"><div><span>Rubans d'or</span><b>${S.ribbons.or}</b></div><div><span>Rubans d'argent</span><b>${S.ribbons.argent}</b></div><div><span>Rubans de bronze</span><b>${S.ribbons.bronze}</b></div></div>
+      ${C ? `<p>Cette semaine, <b>${esc(C.name)}</b> a obtenu <b>${C.score} points</b> (${RIBBONS.find(r => r[0] === C.rib)[1]}). Prochain concours dans <span data-until="${weekEnd()}">${mmss(weekEnd() - now())}</span>.</p>`
+        : `<div class="lab"><select id="ctc" aria-label="Vache à présenter">${optCows(list, 0)}</select><button class="buy pink" data-act="contest">Présenter au jury</button></div>`}`;
+  },
+  map() {
+    const cost = mapCost();
+    const bonus = [['foret', '% de production', 1], ['riviere', '% de lait', 5], ['verger', ' case(s) de potager', 1], ['prairie', ' place(s) de vache', 1]].map(([k, t, m]) => mapCount(k) ? `+${mapCount(k) * m}${t}` : '').filter(Boolean).join(' · ') || 'aucun encore';
+    return `<h2>Carte de la ferme</h2><p class="sub">Explore les terres autour de ta ferme, case par case (seulement à côté d'une case déjà explorée). Prochaine exploration : <b>${fmt(cost)}</b>. Bonus : ${bonus}.</p><div class="map">` +
+      Array.from({length: 25}, (_, i) => {
+        if (i === 12) return `<div class="tile home">${ICON.farm}<small>Ta ferme</small></div>`;
+        if (S.mopen.includes(i)) { const T = TILES[tileType(i)]; return `<div class="tile open" style="--c:${T.col}"><b>${T.n}</b><small>${T.d}</small></div>`; }
+        if (adjOpen(i)) return `<button class="tile fog" data-act="explore" data-id="${i}" data-cost="${cost}"><b>?</b><small>Explorer</small></button>`;
+        return `<div class="tile dark"></div>`;
+      }).join('') + '</div>';
+  },
+  village() {
+    return `<h2>Village</h2><p class="sub">Aide les villageois : chacun a une petite histoire en 3 étapes. Une histoire finie donne +5 % de production pour toujours. ${S.vilDone} / ${VILLAGERS.length} histoires finies.</p>` +
+      VILLAGERS.map(V => {
+        const k = S.vil[V.id] || 0, done = k >= V.steps.length, st = V.steps[k], ok = !done && st.ok();
+        return `<div class="vil"><div class="av" style="background:${V.col}">${V.n[0]}</div><div class="tx"><b>${V.n}</b><small>${done ? 'Histoire terminée' : `Étape ${k + 1} / 3`}</small><p class="bub">${done ? V.end : st.t}</p>${done ? '' : `<p class="sub">Récompense : ${rewardTxt(st.r)}</p>`}</div>
+          ${done ? doneBtn('Merci !') : `<button class="buy ${ok ? 'pink' : 'off'}" data-act="vil" data-id="${V.id}" ${ok ? '' : 'disabled'}>${ok ? 'Valider' : 'En cours'}</button>`}</div>`;
+      }).join('');
+  },
+  farmer() {
+    const item = (kind, o, cur) => {
+      const own = ownedOut(kind, o);
+      return `<button class="outf ${cur === o.id ? 'on' : ''} ${own ? '' : 'lockd'}" data-act="${own ? 'wear' : o.c ? 'buyout' : ''}" data-id="${kind}:${o.id}" ${!own && o.c ? `data-cost="${o.c}"` : ''} ${!own && !o.c ? 'disabled' : ''}>
+        ${farmerSVG(kind === 'h' ? o.id : S.wear.hat, kind === 's' ? o.id : S.wear.suit)}<b>${o.n}</b><small>${own ? (cur === o.id ? 'Porté' : 'Mettre') : o.c ? fmt(o.c) : o.cd}</small></button>`;
+    };
+    return `<h2>Ton fermier</h2><p class="sub">Il t'attend dans le pré. Habille-le comme tu veux !</p>
+      <div class="farmerbig">${farmerSVG(S.wear.hat, S.wear.suit)}</div>
+      <h3>Chapeaux</h3><div class="outfits">${HATS.map(o => item('h', o, S.wear.hat)).join('')}</div>
+      <h3>Salopettes</h3><div class="outfits">${SUITS.map(o => item('s', o, S.wear.suit)).join('')}</div>`;
+  },
+  album() {
+    return `<h2>Album photo</h2><p class="sub">Prends une photo du pré avec le bouton « Photo » en haut à droite du pré. ${S.photos.length} / 24 photos.</p>
+      <div class="seg"><button class="buy pink" data-act="photo">Prendre une photo maintenant</button></div>
+      <div class="album">${S.photos.map((p, i) => { const d = new Date(p.t); return `<figure>${miniScene(p)}<figcaption>${d.getDate()}/${d.getMonth() + 1} à ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · ${WEATHER[p.w]?.n || ''}<button class="buy ghost" data-act="delphoto" data-id="${i}" data-confirm="1" aria-label="Supprimer la photo">×</button></figcaption></figure>`; }).join('')}</div>`;
+  },
+  journal() {
+    const label = t => { const d = new Date(t), k = dayKey(d); return k === today() ? 'Aujourd\'hui' : k === yesterday() ? 'Hier' : `Le ${d.getDate()}/${d.getMonth() + 1}`; };
+    let last = '';
+    return `<h2>Journal de la ferme</h2><p class="sub">Les grands moments de ta ferme.</p>` + (S.log.length ? S.log.map(e => {
+      const l = label(e.t), h = l !== last ? `<h3>${l}</h3>` : '';
+      last = l;
+      const d = new Date(e.t);
+      return h + `<div class="logl"><small>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</small><span>${esc(e.m)}</span></div>`;
+    }).join('') : '<p class="sub">Rien encore… Le journal se remplit au fil du jeu.</p>');
+  },
+});
+
+function tabDot4(id) {
+  if (id === 'expe') return S.exp.some(e => now() >= e.until);
+  if (id === 'contest') return S.contest.wk !== week() && S.cows.length > 0;
+  if (id === 'village') return VILLAGERS.some(V => { const st = V.steps[S.vil[V.id] || 0]; return st && st.ok(); });
+  return false;
+}
+
+// ---------- Actions ----------
+const _A = {rename: ACTS.rename, skin: ACTS.skin, mix: ACTS.mix, sell: ACTS.sell};
+Object.assign(ACTS, {
+  goto(id) { S.tab = id; checkTut(); },
+  tutnext() { S.tut = TUT.length; },
+  tutskip() { S.tut = TUT.length; toast('Tutoriel passé. Tu peux le revoir dans Options.'); },
+  tutreset() { S.tut = 0; S.tab = 'up'; window.scrollTo({top: 0, behavior: 'smooth'}); },
+  best() {
+    const b = bestBuy(); if (!b) return;
+    if (S.crumbs >= b.cost) { b.act(); toast('Acheté : ' + b.label); }
+    else toast(`Meilleur choix : ${b.label}. Il manque ${fmt(b.cost - S.crumbs)} miettes.`);
+  },
+  rename(id) { const c = findCow(id), old = c?.n; _A.rename(id); if (c && c.n !== old) S.renamed++; },
+  skin(id) { const old = S.skin; _A.skin(id); if (S.skin !== old) S.skinChanges++; },
+  mix() { const b = S.baked; _A.mix(); if (S.baked > b) addXp(15); },
+  sell(id) { const c = findCow(id); if (c && (c.away > now() || c.u)) { SFX.bad(); toast(c.u ? 'Une vache unique ne se vend pas !' : 'Elle est en expédition'); return; } _A.sell(id); },
+  cook(id) { const r = RECIPE[id], res = cookWith(r, 'eat'); if (!res) return; eat(id, durMult() * (res.golden ? 1.5 : 1)); SFX.gold(); buzz(20); toast((res.golden ? 'Plat doré ! ' : '') + r.n + ' : ' + r.d); },
+  stock(id) { const r = RECIPE[id]; if (cookWith(r, 'stock')) { S.stock[id] = (S.stock[id] || 0) + 1; SFX.good(); toast(r.n + ' en vitrine'); } },
+  harvest(i) { harvestPlot(+i); },
+  pet(id) {
+    const c = findCow(id); if (!c) return;
+    if (petT[id] > now()) return;
+    petT[id] = now() + 1200;
+    c.am = Math.min(100, (c.am || 0) + 1);
+    S.pets++;
+    const r = document.querySelector('.cowsheet')?.getBoundingClientRect();
+    if (r) burst(r.left + r.width / 2, r.top + 20, 0, false, Math.random() < 0.35 ? pick(PHRASES) : '♥');
+    if (Math.random() < 0.15) SFX.moo(1.2); else SFX.good();
+    buzz(8);
+    dirtyCows();
+  },
+  talent(arg) {
+    const [id, t] = arg.split(':'), c = findCow(id); if (!c) return;
+    c.t ||= {};
+    if (Math.min(5, Math.floor(c.l / 5)) - talentsUsed(c) > 0 && (c.t[t] || 0) < 3) { c.t[t] = (c.t[t] || 0) + 1; dirtyCows(); SFX.good(); }
+  },
+  expgo(loc) { expGo(loc); },
+  expback(loc) { expBack(loc); },
+  contest() { enterContest(); },
+  uniq(id) { claimUnique(id); },
+  mach(id) { const m = MACHINES.find(x => x.id === id); if (!S.mach[id] && spend(m.c)) { S.mach[id] = 1; toast(m.n + ' en marche !'); log(m.n + ' achetée'); } },
+  vil(id) { vilStep(id); },
+  explore(i) { explore(+i); },
+  shop() { S.shopOn = !S.shopOn; },
+  keep(n) { S.keep = +n; },
+  tower() { towerFight(); },
+  riddle(i) {
+    if (S.riddle.day === today()) return;
+    const R = RIDDLES[todayRiddle()];
+    S.riddle = {day: today(), a: +i};
+    if (+i === R[2]) { S.tickets++; SFX.gold(); toast('Bonne réponse ! +1 ticket'); } else { SFX.bad(); toast('Raté… Réessaie demain !'); }
+  },
+  photo() { takePhoto(); },
+  delphoto(i) { S.photos.splice(+i, 1); },
+  wear(arg) { const [k, id] = arg.split(':'); S.wear[k === 'h' ? 'hat' : 'suit'] = id; renderFarmer(); SFX.good(); },
+  buyout(arg) {
+    const [k, id] = arg.split(':'), o = (k === 'h' ? HATS : SUITS).find(x => x.id === id);
+    if (o && o.c && spend(o.c)) { S.outfits.push(k + ':' + id); S.wear[k === 'h' ? 'hat' : 'suit'] = id; renderFarmer(); }
+  },
+  theme(id) { S.theme = id; applyTheme(); },
+});
+$('photo').addEventListener('click', takePhoto);
+$('sun').addEventListener('pointerdown', e => { S.sun++; burst(e.clientX, e.clientY, 0, false, S.sun % 10 ? 'Aïe !' : 'Ça brûle !'); tone(900, 0.05, 'sine', S.opt.son ? 0.05 : 0.0001); });
+
+// ---------- Tic v4 ----------
+let lastSale = 0;
+function v4Tick(t) {
+  checkUnlocks(false);
+  checkTut();
+  checkWatch();
+  for (const e of S.exp) if (t >= e.until && !e.n) { e.n = true; notify('Une expédition est revenue !'); renderTabs(); if (S.tab === 'expe') render(); }
+  for (const e of S.exp) for (const id of e.ids) { const c = S.cows.find(x => x.id === id); if (c && c.away && c.away < t && S.exp.includes(e)) c.away = e.until; }
+  if (S.mach.moissonneuse) S.pot.forEach((p, i) => {
+    if (!p) return;
+    const P = PLANTS.find(x => x.id === p.p);
+    if (p.g >= P.t) { const id = harvestPlot(i, true); if (id && spend(plantCost())) S.pot[i] = {p: id, g: 0, n: false}; if (S.tab === 'pot') render(); }
+  });
+  if (S.mach.camion) for (const o of [...S.orders]) if (canDeliver(o)) { deliver(o.id); if (S.tab === 'order') render(); }
+  if (S.shopOn && t > S.nextSale) {
+    S.nextSale = t + rnd(35, 55) * 1000;
+    const v = sellOne();
+    if (v) { const r = $('stage').getBoundingClientRect(); if (r.bottom > 0) burst(r.left + r.width * 0.2, r.top + 60, v, false, 'Vendu ! +' + fmt(v)); if (S.tab === 'order') render(); }
+  }
+}
+
+// ================================================================
 //  Boucle
 // ================================================================
 function checkAch() {
@@ -1812,6 +2678,7 @@ function checkAch() {
 function grow(sec) {
   const rt = ingRates(), cap = ingCap();
   for (const i of ING) S.ing[i.id] = Math.min(cap, Math.max(S.ing[i.id], 0) + rt[i.id] * sec);
+  growGold(sec, rt);
   const sp = potSpeed();
   S.pot.forEach((p, i) => {
     if (!p) return;
@@ -1839,7 +2706,7 @@ function frame() {
   const t = now();
   const dt = (t - S.last) / 1000;
   S.last = t;
-  if (dt > 10) offline(Math.min(dt, 8 * 3600));
+  if (dt > 10) { offline(Math.min(dt, 8 * 3600)); shopOffline(Math.min(dt, 8 * 3600)); }
   else if (dt > 0) {
     gain(cps() * dt);
     grow(dt);
@@ -1860,6 +2727,7 @@ function frame() {
     if (!$('modal').hidden) refreshModal();
     checkAch();
     checkChal();
+    v4Tick(t);
     if (t > S.w.until) newWeather();
     if (chal('meteo') && S.w.until - t > 60000) S.w.until = t + 60000;
     const tod = timeOfDay();
@@ -1895,6 +2763,10 @@ function start(hotData) {
   dirtyCows();
   ensureQuests();
   checkLogin();
+  checkUnlocks(true);
+  applyTheme();
+  renderFarmer();
+  initWatch();
   if (now() > S.w.until) newWeather(true); else applyScene();
   lastTod = timeOfDay();
   if (!S.hist.length) { S.hist.push([now(), baseCps()]); S.lastHist = now(); }

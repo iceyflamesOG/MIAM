@@ -23,3 +23,8 @@ Jeu de cookie à tapoter : ouvre `index.html` dans un navigateur (téléphone ou
 - Commandes de clients, atelier et livre de recettes secrètes, 6 modèles de cookie
 - Boss « cookie rassis géant », course de vaches, memory, lancer de foin, défi de la semaine
 - Calendrier de connexion, ligue des fermiers, musique, cycle jour/nuit, statistiques avec graphique, notifications, noms et favorites
+- Tutoriel avec Margot la vache-guide, menu en 5 sections (Boulangerie, Ferme, Vaches, Jeux, Profil) et onglets qui se débloquent avec une étiquette « Nouveau », bouton « Meilleur choix »
+- Talents et amitié des vaches (les caresser), expéditions (forêt, montagne, lune) avec trésors, concours agricole hebdomadaire avec rubans, vaches uniques via des quêtes légendaires
+- Saisons, machines (moissonneuse, trayeuse, camion), village avec 4 villageois et leurs histoires, carte de la ferme à explorer, vitrine qui vend aux passants
+- Niveau de chef et fours, ingrédients de qualité or (plats dorés), mini-jeux tape-taupe, labyrinthe et trois cookies alignés, tour du boss, énigme du jour
+- Succès secrets, album photo, fermier à habiller, journal de la ferme, thèmes de couleur (chocolat, fraise, pistache, myrtille)
