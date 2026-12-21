@@ -18,3 +18,8 @@ Jeu de cookie à tapoter : ouvre `index.html` dans un navigateur (téléphone ou
 - Prestige : étoiles de sucre et boutique céleste
 - Météo : pluie, vent, orage, arc-en-ciel, neige
 - Sons et vibrations (désactivables)
+- Évolution des vaches (niveau 15), bébés veaux à la nurserie, humeur du troupeau, accessoires, vaches sauvages, variantes très rares (dorée, arc-en-ciel, fantôme), Vache lunaire
+- Potager (blé, fraises, vanille), marché aux prix qui changent chaque heure, décorations, chien de berger, décors des fermes à thème
+- Commandes de clients, atelier et livre de recettes secrètes, 6 modèles de cookie
+- Boss « cookie rassis géant », course de vaches, memory, lancer de foin, défi de la semaine
+- Calendrier de connexion, ligue des fermiers, musique, cycle jour/nuit, statistiques avec graphique, notifications, noms et favorites
